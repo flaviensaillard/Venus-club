@@ -9,10 +9,6 @@ DEST="$PLUGINS/VenusClubApercu.dll"
 ASSETS="$PLUGINS/VenusClubAssets"
 SRC="$(cd -- "$(dirname -- "$0")" && pwd)"
 
-if [ -e "$ASSETS" ]; then
-  echo "Le dossier d'images existe déjà ; rien n'a été écrasé : $ASSETS" >&2
-  exit 1
-fi
 if [ ! -d "$PLUGINS" ] || [ ! -f "$CORE/BepInEx.dll" ]; then
   echo "Installation BepInEx introuvable. Rien n'a été modifié." >&2
   exit 1
@@ -23,14 +19,17 @@ trap 'rm -rf -- "$TEMP"' EXIT
 mcs -target:library \
   -out:"$TEMP/VenusClubApercu.dll" \
   -r:"$CORE/BepInEx.dll" \
+  -r:"$CORE/0Harmony.dll" \
   -r:"$MANAGED/UnityEngine.dll" \
   -r:"$MANAGED/UnityEngine.CoreModule.dll" \
   -r:"$MANAGED/UnityEngine.IMGUIModule.dll" \
   -r:"$MANAGED/UnityEngine.TextRenderingModule.dll" \
   -r:"$MANAGED/UnityEngine.ImageConversionModule.dll" \
+  -r:"$MANAGED/UnityEngine.JSONSerializeModule.dll" \
   -r:"$MANAGED/UnityEngine.UI.dll" \
   -r:"$MANAGED/UnityEngine.UIModule.dll" \
-  "$SRC/VenusEtat.cs" "$SRC/VenusLectureJeu.cs" "$SRC/VenusProfilUI.cs" "$SRC/VenusApercuConnecte.cs"
+  "$SRC/VenusEtat.cs" "$SRC/VenusLectureJeu.cs" "$SRC/VenusProfilUI.cs" "$SRC/VenusApercuConnecte.cs" \
+  "$SRC/VenusStockage.cs" "$SRC/VenusSession.cs" "$SRC/VenusSauvegardeIntegration.cs"
 
 # Sauvegarde et préparation avant de remplacer l'aperçu précédent.
 if [ -f "$DEST" ]; then
@@ -38,8 +37,11 @@ if [ -f "$DEST" ]; then
   cp -p -- "$DEST" "$BACKUP/VenusClubApercu.dll"
   echo "Ancien aperçu sauvegardé dans : $BACKUP"
 fi
-mkdir "$ASSETS"
-cp -- "$SRC/../assets-mod/cabinet-medical.jpg" "$ASSETS/"
-cp -- "$SRC/../assets-mod/creche.jpg" "$ASSETS/"
+mkdir -p "$ASSETS"
+for image in cabinet-medical.jpg creche.jpg; do
+  if [ ! -e "$ASSETS/$image" ]; then
+    cp -- "$SRC/../assets-mod/$image" "$ASSETS/$image"
+  fi
+done
 cp -- "$TEMP/VenusClubApercu.dll" "$DEST"
-echo "Aperçu connecté installé. Aucune mécanique active et aucun réglage sauvegardé."
+echo "Aperçu installé. Réglages conservés lors de la sauvegarde dans le même emplacement ; aucune mécanique de gameplay active."

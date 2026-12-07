@@ -35,7 +35,7 @@ namespace VenusMod
             try
             {
                 GUI.Label(new Rect(0, 0, zone.width, 30), "Personnages confirmés adultes", titre);
-                GUI.Label(new Rect(0, 30, zone.width, 45), etat.Actif ? "Module actif" : "Module désactivé — aucun événement ne sera déclenché", normal);
+                GUI.Label(new Rect(0, 30, zone.width, 45), "Aucun événement actif. Sauvegardez la partie après modification.", normal);
                 if (adultes.Count == 0)
                 {
                     GUI.Label(new Rect(0, 85, zone.width, 100), "Aucun personnage confirmé. Les âges absents, non confirmés ou ambigus sont exclus.", normal);

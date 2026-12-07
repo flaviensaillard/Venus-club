@@ -10,7 +10,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
 {
     private Type clubType;
     private VenusMod.LectureJeu lecture;
-    private readonly VenusMod.EtatPartie etat = new VenusMod.EtatPartie();
+    private VenusMod.IntegrationSauvegardes sauvegardes;
     private readonly VenusMod.ProfilUI vue = new VenusMod.ProfilUI();
     private readonly HashSet<string> confirms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Lily Rader" };
     private bool visible, ouvert, eventActif;
@@ -28,6 +28,8 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             lecture = new VenusMod.LectureJeu(Type.GetType("GMClubData, Assembly-CSharp"), Type.GetType("GMRecruitmentData, Assembly-CSharp"));
         }
         catch (Exception e) { Logger.LogWarning("Lecture jeu indisponible : " + e.Message); }
+        try { sauvegardes = new VenusMod.IntegrationSauvegardes(Path.Combine(Application.persistentDataPath, "VenusClubMod")); }
+        catch (Exception e) { Logger.LogWarning("Persistance indisponible : " + e.Message); }
         string repertoire = Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "plugins", "VenusClubAssets");
         cabinet = ChargerImage(Path.Combine(repertoire, "cabinet-medical.jpg"));
         creche = ChargerImage(Path.Combine(repertoire, "creche.jpg"));
@@ -106,15 +108,16 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             if (image != null) GUI.DrawTexture(new Rect(350, 100, 870, 700), image, ScaleMode.ScaleAndCrop);
             // L'image est posée sur un fond opaque : le voile ne révèle pas le jeu derrière.
             GUI.Box(new Rect(375, 130, 820, 630), GUIContent.none, panneauInterieur);
-            GUI.Label(new Rect(400, 140, 670, 35), "Aperçu — aucun événement actif", titre);
+            GUI.Label(new Rect(400, 140, 670, 35), "Réglages — événements non disponibles", titre);
             if (GUI.Button(new Rect(1110, 140, 60, 40), "X", bouton)) Fermer();
             if (GUI.Button(new Rect(400, 190, 230, 55), "Grossesses", onglet == 0 ? boutonActif : bouton)) onglet = 0;
             if (GUI.Button(new Rect(660, 190, 230, 55), "Lactation", onglet == 1 ? boutonActif : bouton)) onglet = 1;
             if (GUI.Button(new Rect(920, 190, 230, 55), "Crèche", onglet == 2 ? boutonActif : bouton)) onglet = 2;
-            GUI.Label(new Rect(400, 255, 740, 45), "Aperçu temporaire : réglages non enregistrés, aucune mécanique active.", texte);
-            if (onglet == 0 && lecture != null)
+            string statut = sauvegardes == null ? "Persistance indisponible : aucun réglage ne peut être modifié." : sauvegardes.Statut;
+            GUI.Label(new Rect(400, 255, 740, 45), statut, texte);
+            if (onglet == 0 && lecture != null && sauvegardes != null && sauvegardes.Etat != null)
             {
-                try { vue.Dessiner(new Rect(400, 315, 750, 420), lecture.AdultesConfirmes(confirms), etat, lecture.Jour()); }
+                try { vue.Dessiner(new Rect(400, 315, 750, 420), lecture.AdultesConfirmes(confirms), sauvegardes.Etat, lecture.Jour()); }
                 catch (Exception e) { GUI.Label(new Rect(400, 315, 740, 80), "Lecture indisponible : " + e.Message, texte); }
             }
             else GUI.Label(new Rect(400, 315, 740, 80), "Cette partie du menu n'est pas encore fonctionnelle.", texte);
@@ -124,6 +127,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private void OnDestroy()
     {
         Fermer();
+        if (sauvegardes != null) sauvegardes.Dispose();
         if (fond != null) Destroy(fond);
         if (voile != null) Destroy(voile);
         if (rose != null) Destroy(rose);
