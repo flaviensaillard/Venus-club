@@ -29,7 +29,8 @@ mcs -target:library \
   -r:"$MANAGED/UnityEngine.UI.dll" \
   -r:"$MANAGED/UnityEngine.UIModule.dll" \
   "$SRC/VenusEtat.cs" "$SRC/VenusLectureJeu.cs" "$SRC/VenusProfilUI.cs" "$SRC/VenusApercuConnecte.cs" \
-  "$SRC/VenusStockage.cs" "$SRC/VenusSession.cs" "$SRC/VenusSauvegardeIntegration.cs"
+  "$SRC/VenusStockage.cs" "$SRC/VenusSession.cs" "$SRC/VenusSauvegardeIntegration.cs" "$SRC/VenusNotifications.cs" \
+  "$SRC/VenusSuiviInteractions.cs" "$SRC/VenusEvenementsJeu.cs" "$SRC/VenusGestionEvenements.cs"
 
 # Sauvegarde et préparation avant de remplacer l'aperçu précédent.
 if [ -f "$DEST" ]; then
@@ -44,4 +45,4 @@ for image in cabinet-medical.jpg creche.jpg; do
   fi
 done
 cp -- "$TEMP/VenusClubApercu.dll" "$DEST"
-echo "Aperçu installé. Réglages conservés lors de la sauvegarde dans le même emplacement ; aucune mécanique de gameplay active."
+echo "Version expérimentale installée. Le suivi est désactivé par défaut ; sauvegardez après modification."

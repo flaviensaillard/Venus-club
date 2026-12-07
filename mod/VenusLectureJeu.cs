@@ -12,6 +12,7 @@ namespace VenusMod
         public string Dossier;
         public int Age;
         public object Portrait;
+        public object Source;
     }
 
     public sealed class LectureJeu
@@ -63,7 +64,7 @@ namespace VenusMod
                 comptes.TryGetValue(dossier, out nombre);
                 comptes[dossier] = nombre + 1;
                 if (!(ageBrut is int) || (int)ageBrut < 18 || !dossiersConfirmes.Contains(dossier)) continue;
-                provisoire.Add(new ProfilJeu { Nom = nom, Dossier = dossier, Age = (int)ageBrut, Portrait = Valeur(personne, "portrait") });
+                provisoire.Add(new ProfilJeu { Nom = nom, Dossier = dossier, Age = (int)ageBrut, Portrait = Valeur(personne, "portrait"), Source = personne });
             }
             foreach (ProfilJeu personne in provisoire)
                 if (comptes[personne.Dossier] == 1) resultat.Add(personne);

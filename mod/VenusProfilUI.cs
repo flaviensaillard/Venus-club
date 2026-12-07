@@ -9,6 +9,7 @@ namespace VenusMod
     public sealed class ProfilUI
     {
         private Vector2 defilement;
+        private string messageOuvert;
         private GUIStyle titre, normal, bouton;
 
         private void Styles()
@@ -35,14 +36,14 @@ namespace VenusMod
             try
             {
                 GUI.Label(new Rect(0, 0, zone.width, 30), "Personnages confirmés adultes", titre);
-                GUI.Label(new Rect(0, 30, zone.width, 45), "Aucun événement actif. Sauvegardez la partie après modification.", normal);
+                GUI.Label(new Rect(0, 30, zone.width, 45), etat.Actif ? "Suivi expérimental activé. Sauvegardez après modification." : "Suivi désactivé. La démo reste disponible.", normal);
                 if (adultes.Count == 0)
                 {
                     GUI.Label(new Rect(0, 85, zone.width, 100), "Aucun personnage confirmé. Les âges absents, non confirmés ou ambigus sont exclus.", normal);
                     return;
                 }
                 Rect vue = new Rect(0, 85, zone.width, zone.height - 85);
-                Rect contenu = new Rect(0, 0, Math.Max(1, zone.width - 24), Math.Max(vue.height, adultes.Count * 115));
+                Rect contenu = new Rect(0, 0, Math.Max(1, zone.width - 24), Math.Max(vue.height, adultes.Count * 175));
                 defilement = GUI.BeginScrollView(vue, defilement, contenu);
                 try
                 {
@@ -50,7 +51,7 @@ namespace VenusMod
                     {
                         ProfilJeu profil = adultes[i];
                         if (profil == null) continue;
-                        float y = i * 115;
+                        float y = i * 175;
                         Sprite portrait = profil.Portrait as Sprite;
                         if (portrait != null && portrait.texture != null)
                         {
@@ -71,11 +72,30 @@ namespace VenusMod
                             etat.CommencerTest(p, jour);
                         else if (p.GrossesseTest && GUI.Button(new Rect(300, y + 62, 270, 35), "Effacer la démo", bouton))
                             etat.EffacerTest(p);
+                        Notification dernierMessage = DerniereAlerte(etat, p.Identifiant);
+                        if (dernierMessage != null && GUI.Button(new Rect(88, y + 105, 205, 34), dernierMessage.Lue ? "Voir le message" : "Message de suivi !", bouton))
+                        {
+                            dernierMessage.Lue = true;
+                            messageOuvert = messageOuvert == p.Identifiant ? null : p.Identifiant;
+                        }
+                        if (dernierMessage != null && messageOuvert == p.Identifiant)
+                            GUI.Label(new Rect(305, y + 105, Math.Max(1, zone.width - 345), 64), dernierMessage.Texte, normal);
                     }
                 }
                 finally { GUI.EndScrollView(); }
             }
             finally { GUI.EndGroup(); }
+        }
+
+        private static Notification DerniereAlerte(EtatPartie etat, string identifiant)
+        {
+            if (etat.Alertes == null) return null;
+            for (int i = etat.Alertes.Count - 1; i >= 0; i--)
+            {
+                Notification alerte = etat.Alertes[i];
+                if (alerte != null && String.Equals(alerte.Personnage, identifiant, StringComparison.OrdinalIgnoreCase)) return alerte;
+            }
+            return null;
         }
 
         private static PersonnageEtat TrouverOuCreer(EtatPartie etat, ProfilJeu profil)

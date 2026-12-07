@@ -38,6 +38,7 @@ namespace VenusMod
         public bool Actif;
         public int DernierJour = -1;
         public List<PersonnageEtat> Personnages = new List<PersonnageEtat>();
+        public List<Notification> Alertes = new List<Notification>();
 
         // Mode d'essai manuel : aucune interaction du jeu n'est interprétée.
         public bool CommencerTest(PersonnageEtat p, int jour)
@@ -51,6 +52,9 @@ namespace VenusMod
         public bool EffacerTest(PersonnageEtat p)
         {
             if (p == null || !p.Eligible || !p.GrossesseTest) return false;
+            string suffixe = p.Identifiant + ":" + p.DateDebutGrossesse;
+            if (Alertes != null)
+                Alertes.RemoveAll(a => a != null && (a.Cle == "test-debut:" + suffixe || a.Cle == "test-echeance:" + suffixe));
             p.DateDebutGrossesse = -1;
             p.GrossesseTest = false;
             return true;
