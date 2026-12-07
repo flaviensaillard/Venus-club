@@ -9,7 +9,7 @@ public static class StaticFunctions
     public static void Save(string slot) { }
     public static bool Load(string slot) { return true; }
 }
-public class MainMenuNavigation { public void OnToNewGameButtonPress() { } }
+public class MainMenuNavigation { public void OnToNewGameButtonPress(int slot) { } }
 namespace UnityEngine
 {
     public static class Application { public static string persistentDataPath; }

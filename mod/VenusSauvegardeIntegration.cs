@@ -24,8 +24,8 @@ namespace VenusMod
             var save = type == null ? null : AccessTools.Method(type, "Save", new[] { typeof(string) });
             var load = type == null ? null : AccessTools.Method(type, "Load", new[] { typeof(string) });
             var menu = AccessTools.TypeByName("MainMenuNavigation");
-            var nouveau = menu == null ? null : AccessTools.Method(menu, "OnToNewGameButtonPress", Type.EmptyTypes);
-            if (save == null || save.ReturnType != typeof(void) || load == null || load.ReturnType != typeof(bool) || nouveau == null)
+            var nouveau = menu == null ? null : AccessTools.Method(menu, "OnToNewGameButtonPress", new[] { typeof(int) });
+            if (save == null || save.ReturnType != typeof(void) || load == null || load.ReturnType != typeof(bool) || nouveau == null || nouveau.ReturnType != typeof(void))
                 throw new InvalidOperationException("Signatures du jeu non reconnues : persistance désactivée.");
             session = new Session(new Stockage(dossierMod));
             harmony = new Harmony("fr.venusclub.persistance");
