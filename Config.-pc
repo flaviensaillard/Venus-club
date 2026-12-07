@@ -1,0 +1,136 @@
+===== LINUX MINT =====
+NAME="Linux Mint"
+VERSION="22.3 (Zena)"
+ID=linuxmint
+ID_LIKE="ubuntu debian"
+PRETTY_NAME="Linux Mint 22.3"
+VERSION_ID="22.3"
+HOME_URL="https://www.linuxmint.com/"
+SUPPORT_URL="https://forums.linuxmint.com/"
+BUG_REPORT_URL="http://linuxmint-troubleshooting-guide.readthedocs.io/en/latest/"
+PRIVACY_POLICY_URL="https://www.linuxmint.com/"
+VERSION_CODENAME=zena
+UBUNTU_CODENAME=noble
+Linux anonym 7.0.0-44-generic #44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
+
+===== ARCHITECTURE =====
+amd64
+i386
+
+===== CARTE GRAPHIQUE =====
+01:00.0 VGA compatible controller [0300]: NVIDIA Corporation GP106BM [GeForce GTX 1060 Mobile 6GB] [10de:1c60] (rev a1)
+	Subsystem: Micro-Star International Co., Ltd. [MSI] GP106BM [GeForce GTX 1060 Mobile 6GB] [1462:11af]
+	Kernel driver in use: nvidia
+	Kernel modules: nvidiafb, nouveau, nvidia_drm, nvidia
+
+===== PILOTES GRAPHIQUES =====
+name of display: :0
+display: :0  screen: 0
+direct rendering: Yes
+Memory info (GL_NVX_gpu_memory_info):
+    Dedicated video memory: 6144 MB
+    Total available memory: 6144 MB
+    Currently available dedicated video memory: 5814 MB
+OpenGL vendor string: NVIDIA Corporation
+OpenGL renderer string: NVIDIA GeForce GTX 1060/PCIe/SSE2
+OpenGL core profile version string: 4.6.0 NVIDIA 580.196.07
+OpenGL core profile shading language version string: 4.60 NVIDIA
+OpenGL core profile context flags: (none)
+OpenGL core profile profile mask: core profile
+
+OpenGL version string: 4.6.0 NVIDIA 580.196.07
+OpenGL shading language version string: 4.60 NVIDIA
+OpenGL context flags: (none)
+OpenGL profile mask: (none)
+
+OpenGL ES profile version string: OpenGL ES 3.2 NVIDIA 580.196.07
+OpenGL ES profile shading language version string: OpenGL ES GLSL ES 3.20
+
+
+===== VULKAN =====
+==========
+VULKANINFO
+==========
+
+Vulkan Instance Version: 1.3.275
+
+
+Instance Extensions: count = 24
+-------------------------------
+VK_EXT_acquire_drm_display             : extension revision 1
+VK_EXT_acquire_xlib_display            : extension revision 1
+VK_EXT_debug_report                    : extension revision 10
+VK_EXT_debug_utils                     : extension revision 2
+VK_EXT_direct_mode_display             : extension revision 1
+VK_EXT_display_surface_counter         : extension revision 1
+VK_EXT_headless_surface                : extension revision 1
+VK_EXT_surface_maintenance1            : extension revision 1
+VK_EXT_swapchain_colorspace            : extension revision 5
+VK_KHR_device_group_creation           : extension revision 1
+VK_KHR_display                         : extension revision 23
+VK_KHR_external_fence_capabilities     : extension revision 1
+VK_KHR_external_memory_capabilities    : extension revision 1
+VK_KHR_external_semaphore_capabilities : extension revision 1
+VK_KHR_get_display_properties2         : extension revision 1
+VK_KHR_get_physical_device_properties2 : extension revision 2
+VK_KHR_get_surface_capabilities2       : extension revision 1
+VK_KHR_portability_enumeration         : extension revision 1
+VK_KHR_surface                         : extension revision 25
+VK_KHR_surface_protected_capabilities  : extension revision 1
+VK_KHR_wayland_surface                 : extension revision 6
+VK_KHR_xcb_surface                     : extension revision 6
+VK_KHR_xlib_surface                    : extension revision 6
+VK_LUNARG_direct_driver_loading        : extension revision 1
+
+Instance Layers: count = 9
+--------------------------
+VK_LAYER_INTEL_nullhw             INTEL NULL HW                1.1.73   version 1
+VK_LAYER_MESA_device_select       Linux device selection layer 1.4.303  version 1
+VK_LAYER_MESA_overlay             Mesa Overlay layer           1.4.303  version 1
+VK_LAYER_NV_optimus               NVIDIA Optimus layer         1.4.312  version 1
+VK_LAYER_NV_present               NVIDIA GR2608 layer          1.4.312  version 1
+VK_LAYER_VALVE_steam_fossilize_32 Steam Pipeline Caching Layer 1.3.207  version 1
+VK_LAYER_VALVE_steam_fossilize_64 Steam Pipeline Caching Layer 1.3.207  version 1
+VK_LAYER_VALVE_steam_overlay_32   Steam Overlay Layer          1.3.207  version 1
+VK_LAYER_VALVE_steam_overlay_64   Steam Overlay Layer          1.3.207  version 1
+
+Devices:
+========
+GPU0:
+	apiVersion         = 1.4.312
+	driverVersion      = 580.196.7.0
+	vendorID           = 0x10de
+	deviceID           = 0x1c60
+	deviceType         = PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
+	deviceName         = NVIDIA GeForce GTX 1060
+	driverID           = DRIVER_ID_NVIDIA_PROPRIETARY
+	driverName         = NVIDIA
+	driverInfo         = 580.196.07
+	conformanceVersion = 1.4.1.3
+	deviceUUID         = ff603bc0-5e8d-0a69-9efc-7044a99e0307
+	driverUUID         = 75d4e284-3c58-509f-9ec3-29f8fc7eb00a
+GPU1:
+	apiVersion         = 1.4.318
+	driverVersion      = 25.2.8
+	vendorID           = 0x10005
+	deviceID           = 0x0000
+	deviceType         = PHYSICAL_DEVICE_TYPE_CPU
+	deviceName         = llvmpipe (LLVM 20.1.2, 256 bits)
+	driverID           = DRIVER_ID_MESA_LLVMPIPE
+	driverName         = llvmpipe
+	driverInfo         = Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)
+	conformanceVersion = 1.3.1.1
+	deviceUUID         = 6d657361-3235-2e32-2e38-2d3075627500
+	driverUUID         = 6c6c766d-7069-7065-5555-494400000000
+
+===== WINE =====
+wine-9.0 (Ubuntu 9.0~repack-4build3)
+/usr/bin/wine
+
+===== OUTILS DE JEU =====
+steam : /usr/games/steam
+lutris : /usr/games/lutris
+bottles : introuvable dans le PATH
+winetricks : /usr/bin/winetricks
+
+===== FIN DU DIAGNOSTIC =====
