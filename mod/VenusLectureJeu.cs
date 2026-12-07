@@ -5,6 +5,22 @@ using System.Reflection;
 
 namespace VenusMod
 {
+    // Liste limitée aux dossiers dont la majorité a été confirmée par l'utilisateur.
+    public static class PacksConfirmes
+    {
+        public static HashSet<string> Creer()
+        {
+            return new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+                "Alaina Dawson", "Alecia Fox", "Alex Tanner", "Alice Pink", "Anastasia Knight",
+                "Anjelica", "Baby Bamby", "Becky Summers", "Bonnie Rotten", "Chloe Cherry",
+                "Coco Koma", "Coco Lovelock", "Dolly Little", "Elsa Jean", "Gina Valentina",
+                "Hannah Hawthorne", "Hannah Hays", "Ivy Aura", "Jia Lissa", "Juniper Ren",
+                "Kimmy Granger", "Kylee Reese", "Lexi Lore", "Lilith Lee", "Lily Larimar",
+                "Lily Rader", "Little Caprice", "Maria Kazi", "Piper Perri"
+            };
+        }
+    }
+
     // Adaptateur en lecture seule : ne modifie ni objet du jeu ni sauvegarde.
     public sealed class ProfilJeu
     {

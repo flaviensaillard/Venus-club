@@ -26,6 +26,14 @@ public static class VenusLectureJeuTests
         Verifier(liste.Count == 1 && liste[0].Dossier == "a" && liste[0].Portrait != null, "filtrage et portrait");
         FauxJeu.recruitedGirlsList.Add(new FaussePersonne { name = "Doublon", folderName = "a", age = 12 });
         Verifier(lecture.AdultesConfirmes(autorises).Count == 0, "doublon exclu");
+        var confirmes = PacksConfirmes.Creer();
+        Verifier(confirmes.Count == 29 && confirmes.Contains("lily rader") && confirmes.Contains("Piper Perri"), "liste des packs confirmés");
+        FauxJeu.recruitedGirlsList.Clear();
+        FauxJeu.recruitedGirlsList.Add(new FaussePersonne { folderName = "Piper Perri", age = 18 });
+        FauxJeu.recruitedGirlsList.Add(new FaussePersonne { folderName = "Alaina Dawson", age = 17 });
+        FauxJeu.recruitedGirlsList.Add(new FaussePersonne { folderName = "Pack inconnu", age = 25 });
+        liste = lecture.AdultesConfirmes(confirmes);
+        Verifier(liste.Count == 1 && liste[0].Dossier == "Piper Perri", "pack confirmé majeur uniquement");
         bool erreur = false;
         try { new LectureJeu(typeof(string), typeof(FauxJeu)); } catch (InvalidOperationException) { erreur = true; }
         Verifier(erreur, "version inconnue");

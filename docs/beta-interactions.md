@@ -1,6 +1,6 @@
 # Suivi expérimental — limites et tests
 
-Le suivi automatique doit être activé explicitement dans le menu et nécessite une sauvegarde chargée. Il est désactivé par défaut. Seul le pack Lily Rader a été confirmé pour l'instant, et le champ d'âge chargé doit en plus indiquer au moins 18 ans. Les dossiers inconnus ou dupliqués sont exclus.
+Le suivi automatique doit être activé explicitement dans le menu et nécessite une sauvegarde chargée. Il est désactivé par défaut. Les 29 packs listés par l’utilisateur ont été confirmés comme majeurs par celui-ci, et le champ d'âge chargé doit en plus indiquer au moins 18 ans. Les dossiers inconnus ou dupliqués sont exclus.
 
 ## Périmètre actuel
 

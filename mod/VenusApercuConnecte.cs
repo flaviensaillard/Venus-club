@@ -15,7 +15,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private VenusMod.EvenementsJeu evenements;
     private readonly System.Random tirages = new System.Random();
     private readonly VenusMod.ProfilUI vue = new VenusMod.ProfilUI();
-    private readonly HashSet<string> confirms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Lily Rader" };
+    private readonly HashSet<string> confirms = VenusMod.PacksConfirmes.Creer();
     private bool visible, ouvert, eventActif;
     private EventSystem events;
     private int onglet;
