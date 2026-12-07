@@ -17,8 +17,8 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private EventSystem events;
     private int onglet;
     private float prochainTest;
-    private Texture2D fond, rose, cabinet, creche;
-    private GUIStyle panneau, titre, texte, bouton;
+    private Texture2D fond, voile, rose, roseActif, cabinet, creche;
+    private GUIStyle panneau, panneauInterieur, titre, texte, bouton, boutonActif;
 
     private void Awake()
     {
@@ -59,12 +59,17 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     {
         if (panneau != null) return;
         fond = Couleur(new Color(0.08f, 0.02f, 0.10f, 1f));
+        voile = Couleur(new Color(0.08f, 0.02f, 0.10f, 0.72f));
         rose = Couleur(new Color(0.65f, 0.05f, 0.36f, 1f));
+        roseActif = Couleur(new Color(0.94f, 0.26f, 0.58f, 1f));
         panneau = new GUIStyle(GUI.skin.box); panneau.normal.background = fond;
+        panneauInterieur = new GUIStyle(GUI.skin.box); panneauInterieur.normal.background = voile;
         bouton = new GUIStyle(GUI.skin.button);
         bouton.normal.background = bouton.hover.background = bouton.active.background = rose;
         bouton.normal.textColor = bouton.hover.textColor = bouton.active.textColor = Color.white;
         bouton.fontSize = 20; bouton.fontStyle = FontStyle.Bold; bouton.wordWrap = true;
+        boutonActif = new GUIStyle(bouton);
+        boutonActif.normal.background = boutonActif.hover.background = boutonActif.active.background = roseActif;
         titre = new GUIStyle(GUI.skin.label); titre.normal.textColor = Color.white; titre.fontSize = 23; titre.fontStyle = FontStyle.Bold;
         texte = new GUIStyle(titre); texte.fontSize = 16; texte.wordWrap = true;
     }
@@ -99,13 +104,13 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             GUI.Box(new Rect(340, 90, 890, 720), GUIContent.none, panneau);
             Texture2D image = onglet == 2 ? creche : cabinet;
             if (image != null) GUI.DrawTexture(new Rect(350, 100, 870, 700), image, ScaleMode.ScaleAndCrop);
-            // Un panneau opaque conserve la lisibilite du texte sur les images.
-            GUI.Box(new Rect(375, 130, 820, 630), GUIContent.none, panneau);
+            // L'image est posée sur un fond opaque : le voile ne révèle pas le jeu derrière.
+            GUI.Box(new Rect(375, 130, 820, 630), GUIContent.none, panneauInterieur);
             GUI.Label(new Rect(400, 140, 670, 35), "Aperçu — aucun événement actif", titre);
             if (GUI.Button(new Rect(1110, 140, 60, 40), "X", bouton)) Fermer();
-            if (GUI.Button(new Rect(400, 190, 230, 55), "Grossesses", bouton)) onglet = 0;
-            if (GUI.Button(new Rect(660, 190, 230, 55), "Lactation", bouton)) onglet = 1;
-            if (GUI.Button(new Rect(920, 190, 230, 55), "Crèche", bouton)) onglet = 2;
+            if (GUI.Button(new Rect(400, 190, 230, 55), "Grossesses", onglet == 0 ? boutonActif : bouton)) onglet = 0;
+            if (GUI.Button(new Rect(660, 190, 230, 55), "Lactation", onglet == 1 ? boutonActif : bouton)) onglet = 1;
+            if (GUI.Button(new Rect(920, 190, 230, 55), "Crèche", onglet == 2 ? boutonActif : bouton)) onglet = 2;
             GUI.Label(new Rect(400, 255, 740, 45), "Aperçu temporaire : réglages non enregistrés, aucune mécanique active.", texte);
             if (onglet == 0 && lecture != null)
             {
@@ -120,7 +125,9 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     {
         Fermer();
         if (fond != null) Destroy(fond);
+        if (voile != null) Destroy(voile);
         if (rose != null) Destroy(rose);
+        if (roseActif != null) Destroy(roseActif);
         if (cabinet != null) Destroy(cabinet);
         if (creche != null) Destroy(creche);
     }
