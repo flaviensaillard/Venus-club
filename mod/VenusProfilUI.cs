@@ -62,11 +62,15 @@ namespace VenusMod
                         else GUI.Box(new Rect(0, y, 75, 100), "Portrait\nabsent");
                         GUI.Label(new Rect(88, y, 300, 30), profil.Nom ?? profil.Dossier, titre);
                         PersonnageEtat p = TrouverOuCreer(etat, profil);
-                        string statut = p.Enceinte ? "Suivi : " + p.JoursRestants(jour) + " jours restants" :
+                        string statut = p.Enceinte ? (p.GrossesseTest ? "DÉMO grossesse : " : "Suivi : ") + p.JoursRestants(jour) + " jours restants" :
                             p.EnConvalescence(jour) ? "Convalescence" : p.EnLactation(jour) ? "Lactation" : "Aucun suivi en cours";
-                        GUI.Label(new Rect(88, y + 32, 350, 25), statut, normal);
-                        if (GUI.Button(new Rect(88, y + 62, 250, 35), "Pilule : " + (p.Contraception ? "oui" : "non"), bouton))
+                        GUI.Label(new Rect(88, y + 32, 410, 25), statut, normal);
+                        if (GUI.Button(new Rect(88, y + 62, 200, 35), "Pilule : " + (p.Contraception ? "oui" : "non"), bouton))
                             p.Contraception = !p.Contraception;
+                        if (!p.Enceinte && GUI.Button(new Rect(300, y + 62, 270, 35), "Démarrer une démo", bouton))
+                            etat.CommencerTest(p, jour);
+                        else if (p.GrossesseTest && GUI.Button(new Rect(300, y + 62, 270, 35), "Effacer la démo", bouton))
+                            etat.EffacerTest(p);
                     }
                 }
                 finally { GUI.EndScrollView(); }
