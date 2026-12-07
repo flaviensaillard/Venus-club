@@ -25,7 +25,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         clubType = Type.GetType("ClubBehaviors, Assembly-CSharp");
         try
         {
-            lecture = new VenusMod.LectureJeu(Type.GetType("GMClubData, Assembly-CSharp"), Type.GetType("GameMasterGlobalData, Assembly-CSharp"));
+            lecture = new VenusMod.LectureJeu(Type.GetType("GMClubData, Assembly-CSharp"), Type.GetType("GMRecruitmentData, Assembly-CSharp"));
         }
         catch (Exception e) { Logger.LogWarning("Lecture jeu indisponible : " + e.Message); }
         string repertoire = Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "plugins", "VenusClubAssets");

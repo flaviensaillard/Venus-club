@@ -24,7 +24,7 @@ namespace VenusMod
             if (typeClub == null || typeDonnees == null) throw new ArgumentNullException();
             const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
             jour = typeClub.GetField("day", flags);
-            employes = typeDonnees.GetField("employedGirlsList", flags);
+            employes = typeDonnees.GetField("recruitedGirlsList", flags);
             if (jour == null || jour.FieldType != typeof(int) || employes == null)
                 throw new InvalidOperationException("Version du jeu incompatible : champs attendus absents.");
         }
