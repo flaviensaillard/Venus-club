@@ -231,3 +231,7 @@ Lorsqu'une témoin est disponible, un avertissement précède désormais la disc
 ### Prévention, révélation et alliée
 
 L'avertissement est désormais un incident de menaces distinct précédant la première plainte : l'écouter permet d'éviter cette plainte fictive. Ajout de la révélation à la deuxième personne, de l'alliée (si trois adultes distinctes sont disponibles), de la menace narrative et de la confrontation avec échanges explicites de connaissances. Les éléments connus sont filtrés pour les requêtes Ollama. La présentation exige le marqueur d'une fermeture de cabine la veille. Tests de parcours GUI à deux et à trois, prévention, mémoire, absence d'une seconde adulte, API simulée et compilation avec stubs ; aucun essai en jeu. Les cinq autres idées n'ont pas toutes de scénarios dédiés. Voir `docs/chantier-intrigues.md`.
+
+### Fondations des cinq dilemmes grossesse
+
+Ajout d'un modèle persistant distinct par fille et par cycle pour repos, aide et chantage, préférence ignorée à la naissance, lait et promesse rompue. Une transaction fictive teste un débit de 200 $, et un repos volontaire est lié au jour et à la grossesse dans le pont existant. Aucun de ces dilemmes n'est créé par le jeu, affiché ni relié à Ollama ; aucune aide ne peut être versée par l'interface à ce stade. Tests simulés dont sauvegarde, double paiement et échec après mutation, compilation Unity avec stubs. Le chantier n'est pas terminé. Voir `docs/chantier-intrigues.md`.

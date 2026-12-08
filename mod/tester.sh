@@ -5,7 +5,7 @@ SRC="$(cd -- "$(dirname -- "$0")" && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 command -v mcs >/dev/null && command -v mono >/dev/null || { echo "Mono et mcs sont requis." >&2; exit 1; }
-BASE=("$SRC/VenusEtat.cs" "$SRC/VenusIntrigues.cs" "$SRC/VenusNotifications.cs" "$SRC/VenusLectureJeu.cs")
+BASE=("$SRC/VenusEtat.cs" "$SRC/VenusDilemmes.cs" "$SRC/VenusIntrigues.cs" "$SRC/VenusNotifications.cs" "$SRC/VenusLectureJeu.cs")
 run() {
   local test="$1"; shift
   mcs -nologo -r:System.Runtime.Serialization -main:"$test" -out:"$TMP/$test.exe" "${BASE[@]}" "$@"
@@ -13,6 +13,7 @@ run() {
 }
 run VenusIntriguesUITests "$SRC/VenusAffection.cs" "$SRC/VenusDialogues.cs" "$SRC/VenusRessources.cs" "$SRC/VenusIntriguesUI.cs" "$SRC/VenusIntriguesUITests.cs"
 run VenusPontMatinTests "$SRC/VenusPontMatin.cs" "$SRC/VenusPontMatinTests.cs"
+run VenusDilemmesTests "$SRC/VenusRepos.cs" "$SRC/VenusStockage.cs" "$SRC/VenusGestionEvenements.cs" "$SRC/VenusDilemmesTests.cs"
 run VenusTransactionIntriguesTests "$SRC/VenusGestionEvenements.cs" "$SRC/VenusTransactionIntriguesTests.cs"
 run VenusMatinTests "$SRC/VenusMatin.cs" "$SRC/VenusMatinTests.cs"
 run VenusIntriguesTests "$SRC/VenusStockage.cs" "$SRC/VenusIntriguesTests.cs"

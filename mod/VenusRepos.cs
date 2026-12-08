@@ -29,7 +29,8 @@ namespace VenusMod
                 if (suivi != null) return false;
                 suivi = p;
             }
-            return suivi != null && suivi.Eligible && !suivi.GrossesseTest && suivi.EnConvalescence(jour);
+            return suivi != null && suivi.Eligible && !suivi.GrossesseTest && (suivi.EnConvalescence(jour) ||
+                (jour < Int32.MaxValue && suivi.Enceinte && suivi.ReposVolontaireCode == jour + 1 && suivi.ReposVolontaireNumero == suivi.NumeroGrossesse && suivi.ReposVolontaireDebut == suivi.DateDebutGrossesse));
         }
     }
 }

@@ -56,6 +56,9 @@ namespace VenusMod
         [OptionalField] public bool BienEtreInitialise;
         [OptionalField] public int BienEtreMod;
         [OptionalField] public int DernierSoutienCode;
+        // Jour + 1 : journée de repos explicitement accordée dans un dilemme.
+        [OptionalField] public int ReposVolontaireCode;
+        [OptionalField] public int ReposVolontaireNumero, ReposVolontaireDebut;
         // Jour + 1 : une modification d'affection native au plus par jour et personnage.
         [OptionalField] public int DernierImpactAffectionCode;
         [OptionalField] public int TempsSoutienMod;
@@ -121,6 +124,7 @@ namespace VenusMod
         [OptionalField] public List<IncidentIntrigue> IncidentsIntrigues;
         [OptionalField] public List<SavoirIntrigue> SavoirsIntrigues;
         [OptionalField] public List<DossierIntrigue> DossiersIntrigues;
+        [OptionalField] public List<DilemmeGrossesse> Dilemmes;
         [OptionalField] public int DerniereSoireeIntrigueCode;
         // Opt-in séparé, désactivé pour les parties existantes.
         [OptionalField] public bool BonusRevenusActif;
