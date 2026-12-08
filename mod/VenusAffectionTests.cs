@@ -46,6 +46,12 @@ public static class VenusAffectionTests
         V(pont.AppliquerDilemme(etat, profils, profil, fille, 6, sombre, 1) == ResultatAffection.Aucun, "limite commune quotidienne");
         V(DilemmesGrossesse.Choisir(etat, profils, 7, sombre.Id, ChoixDilemme.Abuser) && pont.AppliquerDilemme(etat, profils, profil, fille, 7, sombre, -1) == ResultatAffection.Applique && a.affection == 48, "impact natif après choix");
         V(pont.AppliquerDilemme(etat, profils, profil, fille, 8, sombre, 1) == ResultatAffection.Applique && a.affection == 49, "impact natif en suite");
+        var b = new FausseFille(); var pb = new ProfilJeu { Dossier="b", Age=25, Source=b }; var fb = new PersonnageEtat { Identifiant="b", Age=25, MajoriteConfirmee=true }; profils.Add(pb); etat.Personnages.Add(fb);
+        var division = DilemmesGrossesse.ProposerSombre(etat, profils, 9, "a", "b", SujetDilemme.Diviser);
+        V(pont.AppliquerCollegueDilemme(etat, profils, pb, fb, 9, division, -1) == ResultatAffection.Aucun && b.affection == 50, "aucune connaissance avant la confrontation");
+        V(DilemmesGrossesse.Choisir(etat, profils, 9, division.Id, ChoixDilemme.Abuser) && DilemmesGrossesse.Choisir(etat, profils, 10, division.Id, ChoixDilemme.Persister), "division et confrontation");
+        V(pont.AppliquerCollegueDilemme(etat, profils, pb, fb, 10, division, -1) == ResultatAffection.Applique && b.affection == 49, "confrontation impacte la collègue native");
+        V(pont.AppliquerCollegueDilemme(etat, profils, pb, fb, 10, division, -1) == ResultatAffection.Aucun, "impact collègue unique");
         V(OllamaDialogues.LireEvaluation("POSITIF") == 1 && OllamaDialogues.LireEvaluation("NEGATIF") == -1 && OllamaDialogues.LireEvaluation("NEUTRE") == 0 && OllamaDialogues.LireEvaluation("POSITIF +100") == 0 && OllamaDialogues.LireEvaluation(null)==0, "classement strict sans valeur arbitraire");
         Console.WriteLine("Tests simulés de l'affection réussis.");
     }

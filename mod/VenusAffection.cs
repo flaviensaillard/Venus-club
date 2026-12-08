@@ -52,6 +52,18 @@ namespace VenusMod
             if (count != 1 || (!DilemmesGrossesse.Disponible(etat, profils, jour, dilemme) && dilemme.DernierChoixJour != jour)) return ResultatAffection.Aucun;
             return AppliquerValide(etat, profils, profil, personne, jour, evaluation);
         }
+        // La collègue n'est affectée qu'après la confrontation où les faits lui sont transmis.
+        public ResultatAffection AppliquerCollegueDilemme(EtatPartie etat, IList<ProfilJeu> profils, ProfilJeu profil, PersonnageEtat personne, int jour, DilemmeGrossesse d, int evaluation)
+        {
+            if (etat == null || etat.Dilemmes == null || profil == null || personne == null || d == null || profil.Age < 18 || !personne.Eligible || personne.GrossesseTest ||
+                d.Phase != PhaseDilemme.Termine || d.DernierChoixJour != jour || d.ChoixFinal == 0 || String.IsNullOrEmpty(d.Collegue) ||
+                !String.Equals(d.Collegue, personne.Identifiant, StringComparison.OrdinalIgnoreCase) ||
+                !String.Equals(profil.Dossier, personne.Identifiant, StringComparison.OrdinalIgnoreCase)) return ResultatAffection.Aucun;
+            int nombre = 0;
+            foreach (var element in etat.Dilemmes) if (element != null && element.Id == d.Id) { if (!Object.ReferenceEquals(element, d)) return ResultatAffection.Aucun; nombre++; }
+            if (nombre != 1) return ResultatAffection.Aucun;
+            return AppliquerValide(etat, profils, profil, personne, jour, evaluation);
+        }
         private ResultatAffection AppliquerValide(EtatPartie etat, IList<ProfilJeu> profils, ProfilJeu profil, PersonnageEtat personne, int jour, int evaluation)
         {
             if (etat == null || !etat.Actif || profils == null || profil == null || personne == null || profil.Source == null ||

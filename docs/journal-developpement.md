@@ -252,3 +252,5 @@ Correction du pont d’affection pour les dilemmes sans grossesse ; paiement de 
 ## Argent des personnages, frais et documents
 
 L’aide et l’achat de silence transfèrent 200 $ du compte natif du club vers le compte natif de la fille. Les frais fabriqués prélèvent 200 $ dans l’autre sens et peuvent être remboursés après confirmation ; pas de prélèvement partiel si le solde est insuffisant. Retenir les documents bloque expérimentalement le bouton de licenciement du jeu ; la restitution est possible sur la fiche ou à la confrontation. Tests simulés des deux comptes, échecs partiels, UI, stockage et pont Harmony factice. Non vérifié dans le jeu ; les autres conséquences demandées restent incomplètes.
+
+Les confrontations concernant une collègue peuvent aussi modifier son affection native après transmission explicite, dans la limite quotidienne partagée. Les tests utilisent des personnages et un pont simulés ; le jeu réel n’est pas validé.

@@ -177,7 +177,14 @@ namespace VenusMod
                         return false;
                     }
                     int impact = i == 0 ? 1 : -1;
-                    if (affection != null && affection.AppliquerDilemme(e, profils, profil, fiche, jour, d, impact) == ResultatAffection.Incertain && suspendre != null) suspendre("affection de dilemme non confirmée.");
+                    if (affection != null && affection.AppliquerDilemme(e, profils, profil, fiche, jour, d, impact) == ResultatAffection.Incertain)
+                    { if (suspendre != null) suspendre("affection de dilemme non confirmée."); Fermer(); return true; }
+                    if (affection != null && d.Phase == PhaseDilemme.Termine && d.ChoixFinal != 0 && !String.IsNullOrEmpty(d.Collegue))
+                    {
+                        var autreProfil = Profil(profils, d.Collegue); var autreFiche = Fiche(e, d.Collegue);
+                        if (affection.AppliquerCollegueDilemme(e, profils, autreProfil, autreFiche, jour, d, impact) == ResultatAffection.Incertain)
+                        { if (suspendre != null) suspendre("affection de la collègue non confirmée."); Fermer(); return true; }
+                    }
                     Fermer(); return true;
                 }
             GUI.Label(new Rect(105, 800, 1250, 30), "Sauvegardez sur le slot chargé pour conserver cette discussion.", texte);
