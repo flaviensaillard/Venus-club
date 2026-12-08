@@ -39,3 +39,7 @@ Les filles comparent leurs souvenirs, confrontent les mensonges du patron et se 
 ## Couvrir une agression — idée retenue par le joueur
 
 Une employée adulte accuse un client important d'une agression. Le patron peut la soutenir ou étouffer l'affaire pour protéger les revenus du club et faire pression sur les témoins. Cette idée reste à concevoir : les faits et les conséquences ne sont ni implémentés ni validés en jeu.
+
+## Couvrir plusieurs faits — idée retenue par le joueur
+
+Le patron apprend qu'un même client important a déjà agressé plusieurs employées adultes. Il peut l'écarter ou continuer à l'accueillir pour préserver les revenus, malgré leurs avertissements. Les témoignages et les décisions passées pourraient alimenter le retour de bâton. Ce scénario est une idée non implémentée et non validée en jeu.
