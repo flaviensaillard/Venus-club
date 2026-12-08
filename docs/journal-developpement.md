@@ -211,3 +211,7 @@ Ajout d'un moteur hors jeu pour une branche plainte → retour → deuxième pla
 ### Préparation de la fermeture
 
 Ajout d'un pont Harmony sur `EndBoothGame` et d'un planificateur de dossiers fictifs du lendemain, tests simulés de déduplication et de fermeture. Le pont n'est pas instancié tant que les scènes ne sont pas raccordées ; les données existantes et le jeu ne sont pas modifiés automatiquement par cette tranche. Voir `docs/chantier-intrigues.md`.
+
+### Scène d'intrigue préparée
+
+Ajout d'une vue autonome de bureau et de tests avec GUI simulée : choix, report et réouverture, préparation unique de la deuxième plainte, fermeture à la sortie du bureau et annulation des réponses IA tardives. La vue et le hook de fermeture ne sont pas activés dans le plugin ; conséquences réelles et saisie libre pour ces intrigues non implémentées. Voir `docs/chantier-intrigues.md`.

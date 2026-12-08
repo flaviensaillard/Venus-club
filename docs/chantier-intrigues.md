@@ -27,9 +27,15 @@ Ce moteur n'est pas encore appelé par l'interface ou le jeu : il ne déclenche 
 
 **Le hook n'est pas activé dans le plugin** : cela évite de créer en secret des intrigues tant que l'écran et le déroulement ne sont pas prêts. Tests du planificateur et du hook simulé ; aucun test réel de Harmony ou du jeu. Le marqueur n'est durable qu'après sauvegarde du slot actif et reste soumis aux limites de synchronisation des sauvegardes.
 
+## Scène de bureau préparée
+
+`VenusIntriguesUI.cs` contient une première scène autonome réutilisant le fond et le portrait natifs quand ils sont disponibles. La plainte initiale et la deuxième plainte demandent une réplique à Ollama avec texte de secours ; les étapes du retour et de la confrontation ont pour l'instant un texte fixe. Le joueur peut reporter ou choisir une réponse. La seconde plainte est préparée avant son affichage et n'est pas recréée au report. La réponse IA arrivée après fermeture est ignorée.
+
+La vue a été testée avec des classes Unity simulées, sans tester son rendu dans le jeu. **Elle n'est pas appelée par le plugin**, pas plus que le pont de fermeture : il reste à brancher l'ouverture après le rapport et à traiter les conséquences avant l'activation. Les choix actuels sont narratifs uniquement. L'interface n'offre pas encore la saisie libre pour ces intrigues.
+
 ## Ce qui reste à construire
 
-Il n'y a pour l'instant **ni création automatique de clients et d'incidents par Ollama**, ni raccordement à une soirée, ni file du matin, ni écran du bureau pour ces intrigues, ni actions réelles ou raccordement de la progression des scénarios retenus. Les données et la génération de répliques existent sous forme de fondations testées hors jeu, pas comme une fonctionnalité jouable.
+Il n'y a pour l'instant **ni création automatique de clients et d'incidents par Ollama**, ni raccordement à une soirée, ni file du matin, ni raccordement de l'écran du bureau pour ces intrigues, ni actions réelles ou raccordement de la progression des scénarios retenus. Les données et la génération de répliques existent sous forme de fondations testées hors jeu, pas comme une fonctionnalité jouable.
 
 À prévoir : création et validation de propositions d'incidents et de clients (avec secours), horodatage et déduplication d'une nuit vraiment observée, présentation après le rapport natif sans interférence, file persistée, choix et suites (« client protégé », récidive, alliée, retour de bâton), propagation explicite des connaissances et actions de jeu strictement bornées. Une réponse générée peut être affichée comme dialogue, jamais interprétée comme une décision validée.
 
