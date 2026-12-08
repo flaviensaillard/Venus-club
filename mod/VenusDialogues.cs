@@ -174,7 +174,7 @@ namespace VenusMod
                             "nature doit être un entier : 1 refus ignoré, 2 menaces après refus, 3 agression signalée, 4 coups après désaccord, 5 limites convenues non respectées, 6 menace de faire perdre son emploi. " +
                             "Le détail est une phrase courte à la troisième personne qui décrit la plainte selon la nature choisie, sans graphisme ni noms, sans témoin ni décision du patron. " +
                             "La plainte est fictive, ce n'est pas une observation du jeu. Ne crée aucun autre personnage ni fait extérieur à la plainte.";
-                        Reponse rep = Requete<Reponse>("/api/generate", Ecrire(new Demande { Modele = modele, Prompt = prompt, Systeme = systeme, Flux = false, Format = "json" }), 45000);
+                        Reponse rep = Requete<Reponse>("/api/generate", Ecrire(new Demande { Modele = modele, Prompt = prompt, Systeme = systeme, Flux = false, Format = "json" }), 180000);
                         if (rep != null && !String.IsNullOrWhiteSpace(rep.Texte) && rep.Texte.Length <= 2048)
                             using (var flux = new MemoryStream(Encoding.UTF8.GetBytes(rep.Texte))) proposition = Lire<PropositionClient>(flux);
                         if (!Intrigues.PropositionValide(proposition)) proposition = null;
@@ -258,7 +258,7 @@ namespace VenusMod
                     string modele = ChoisirModele(noms, modelePrefere);
                     if (modele != null)
                     {
-                        Reponse rep = Requete<Reponse>("/api/generate", Ecrire(new Demande { Modele = modele, Prompt = prompt, Systeme = systeme, Flux = false }), 45000);
+                        Reponse rep = Requete<Reponse>("/api/generate", Ecrire(new Demande { Modele = modele, Prompt = prompt, Systeme = systeme, Flux = false }), 180000);
                         if (rep != null && !String.IsNullOrWhiteSpace(rep.Texte)) { texte = rep.Texte.Trim(); if (texte.Length > 500) texte = texte.Substring(0, 500); }
                         if (texte != null && !String.IsNullOrWhiteSpace(message))
                         {
@@ -352,7 +352,7 @@ namespace VenusMod
                         foreach (Modele m in modeles.Elements) if (m != null) noms.Add(m.Nom);
                     string modele = ChoisirModele(noms, modelePrefere);
                     if (modele != null) {
-                        Reponse rep = Requete<Reponse>("/api/generate", Ecrire(new Demande { Modele = modele, Prompt = contexte, Systeme = systeme, Flux = false }), 45000);
+                        Reponse rep = Requete<Reponse>("/api/generate", Ecrire(new Demande { Modele = modele, Prompt = contexte, Systeme = systeme, Flux = false }), 180000);
                         if (rep != null && !String.IsNullOrWhiteSpace(rep.Texte)) { texte = rep.Texte.Trim(); if (texte.Length > 500) texte = texte.Substring(0, 500); }
                         if (texte != null && !String.IsNullOrWhiteSpace(message))
                         {

@@ -13,7 +13,7 @@ namespace VenusMod
         private EtatPartie session;
         private string dossierId, texteGenere;
         private int generation;
-        private bool attente, reponseAEnregistrer;
+        private bool attente, reponseAEnregistrer, echecGeneration;
         private string messageJoueur = "";
         private int evaluationEnAttente, jourEvaluation;
         private object sourceEvaluation;
@@ -36,7 +36,7 @@ namespace VenusMod
         public void Fermer()
         {
             session = null; dossierId = null; messageJoueur = ""; confirmationProtection = false; confirmationAlliee = false; messageProtection = null;
-            lock (verrou) { generation++; texteGenere = null; attente = false; reponseAEnregistrer = false; evaluationEnAttente = 0; sourceEvaluation = null; incidentEvaluation = null; }
+            lock (verrou) { generation++; texteGenere = null; attente = false; echecGeneration = false; reponseAEnregistrer = false; evaluationEnAttente = 0; sourceEvaluation = null; incidentEvaluation = null; }
         }
         private static IncidentIntrigue Incident(EtatPartie etat, string id)
         {
@@ -111,12 +111,12 @@ namespace VenusMod
         }
         private void Lancer(EtatPartie etat, IList<ProfilJeu> profils, ProfilJeu profil, PersonnageEtat fiche, int jour, string incidentId, string message, DossierIntrigue dossier)
         {
-            int demande; lock (verrou) { demande = ++generation; attente = true; reponseAEnregistrer = false; evaluationEnAttente = 0; }
+            int demande; lock (verrou) { demande = ++generation; texteGenere = null; attente = true; echecGeneration = false; reponseAEnregistrer = false; evaluationEnAttente = 0; }
             object source = profil.Source;
             try { ollama.GenererIncidentAvecEvaluation(etat, profils, profil, fiche, jour, incidentId, message, Intrigues.ContexteScene(etat, profils, jour, dossier, profil.Dossier), (reponse, evaluation) => {
-                lock (verrou) { if (generation == demande) { texteGenere = reponse; attente = false; reponseAEnregistrer = !String.IsNullOrWhiteSpace(reponse); evaluationEnAttente = evaluation; sourceEvaluation = source; jourEvaluation = jour; incidentEvaluation = incidentId; } }
+                lock (verrou) { if (generation == demande) { texteGenere = reponse; attente = false; echecGeneration = String.IsNullOrWhiteSpace(reponse); reponseAEnregistrer = !echecGeneration; evaluationEnAttente = evaluation; sourceEvaluation = source; jourEvaluation = jour; incidentEvaluation = incidentId; } }
             }); }
-            catch { lock (verrou) { if (generation == demande) attente = false; } }
+            catch { lock (verrou) { if (generation == demande) { attente = false; echecGeneration = true; } } }
         }
         private void Styles()
         {
@@ -185,8 +185,8 @@ namespace VenusMod
             GUI.Box(new Rect(75, 535, 1418, 310), GUIContent.none, panneau);
             GUI.Label(new Rect(105, 555, 900, 34), profil.Nom ?? profil.Dossier, titre);
             if (GUI.Button(new Rect(1300, 555, 155, 42), "Plus tard", bouton)) { Fermer(); return true; }
-            string replique; bool enCours;
-            lock (verrou) { replique = texteGenere; enCours = attente; }
+            string replique; bool enCours, echec;
+            lock (verrou) { replique = texteGenere; enCours = attente; echec = echecGeneration; }
             if (String.IsNullOrWhiteSpace(replique))
             {
                 if (enCours) replique = "Elle cherche ses mots…";
@@ -201,7 +201,8 @@ namespace VenusMod
                         "On a comparé nos histoires à propos de " + contexte.ClientNom + ". Tu savais déjà ce que je t'avais raconté : explique-nous tes choix.";
                 else replique = Intrigues.TexteSecours(contexte, locutrice);
             }
-            GUI.Label(new Rect(105, 605, 1330, 80), replique ?? "Conversation indisponible.", texte);
+            GUI.Label(new Rect(105, 605, 1330, echec ? 50 : 80), replique ?? "Conversation indisponible.", texte);
+            if (echec) GUI.Label(new Rect(105, 658, 1330, 28), "Réponse IA indisponible : texte de secours. Vérifiez Ollama ou réessayez.", texte);
             if (confirmationAlliee)
             {
                 GUI.Label(new Rect(105, 690, 1280, 65), "Verser l’aide promise de 200 $ à cette employée depuis le club ?", texte);
