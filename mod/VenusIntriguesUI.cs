@@ -262,8 +262,9 @@ namespace VenusMod
                 if (GUI.Button(new Rect(1150, 684, 220, 43), "Répondre", bouton))
                 {
                     string message = messageJoueur.Trim(); messageJoueur = "";
-                    fiche.AjouterSouvenir(jour, "joueur", message);
+                    // Préparer le contexte avant l'ajout : le message actuel n'est envoyé qu'une fois.
                     Lancer(etat, profils, profil, fiche, jour, parle.Id, message, d);
+                    fiche.AjouterSouvenir(jour, "joueur", message);
                 }
             }
             finally { GUI.enabled = ancienActif; }

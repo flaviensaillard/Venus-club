@@ -1,6 +1,8 @@
 # Consignes et personnalités pour Ollama
 
-Ces deux fichiers UTF-8 sont copiés lors de l'installation vers `BepInEx/config/VenusClubIA/` du jeu **uniquement s'ils n'existent pas**. Modifiez les copies installées avec un éditeur de texte, jeu fermé ou entre deux requêtes : elles sont relues à chaque requête. Gardez les titres `[nom du dossier]` exactement identiques aux girlpacks. Les descriptions sont des personnalités de fiction et pas des faits sur les personnes réelles.
+Les fichiers UTF-8 sont copiés lors de l'installation vers `BepInEx/config/VenusClubIA/` du jeu **uniquement s'ils n'existent pas**. Modifiez les copies installées avec un éditeur de texte, jeu fermé ou entre deux requêtes : elles sont relues à chaque requête. Gardez les titres `[nom du dossier]` exactement identiques aux girlpacks. Les descriptions sont des personnalités de fiction et pas des faits sur les personnes réelles.
+
+Les scènes d’intrigue utilisent `consignes-intrigues.txt`, modifiable séparément, au lieu de `consignes.txt` (grossesse et suivi). Les deux utilisent `personnalites.txt`. Une mise à jour ne remplace pas vos consignes existantes.
 
 La mémoire appartient au fichier annexe du mod pour chaque emplacement de sauvegarde, et non à ces fichiers. Elle suit les limites et les risques du système de sauvegarde séparée. L'historique complet enregistré n'est pas entièrement envoyé au modèle : des extraits récents sont injectés, avec les décisions enregistrées et l'état actuel. Quand une réponse du joueur contient des mots d'au moins cinq caractères, jusqu'à six échanges anciens correspondants peuvent aussi être rappelés : une recherche littérale, pas une mémoire parfaite. Ollama tourne localement sur le port standard. Les noms et le texte de vos conversations lui sont transmis, ainsi que les statistiques disponibles ; ils ne sont pas envoyés à un service distant par le mod. Ollama ou son modèle peuvent avoir leur propre comportement de journalisation.
 
