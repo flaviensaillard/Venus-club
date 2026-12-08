@@ -31,3 +31,7 @@ Ces pistes sont des choix narratifs fictifs, pas des consignes ou des validation
 17. **Registres truqués** : faire porter à une employée adulte la responsabilité d'une irrégularité financière du club. Le patron choisit entre la couvrir et sacrifier sa confiance pour se protéger.
 
 Ce sont uniquement des propositions narratives fictives, sans réalisation ni test ; leurs conséquences et leur faisabilité restent à concevoir.
+
+## Retour de bâton — idée retenue par le joueur
+
+Les filles comparent leurs souvenirs, confrontent les mensonges du patron et se font une opinion selon leurs expériences individuelles. Le joueur peut tenter de réparer, les dresser les unes contre les autres ou persister. Cette idée reste à concevoir et n'est pas implémentée ; la mémoire croisée n'existe pas encore.
