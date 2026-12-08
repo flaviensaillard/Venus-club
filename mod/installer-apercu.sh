@@ -28,7 +28,7 @@ if ! command -v mcs >/dev/null 2>&1; then
   echo "Compilateur Mono mcs introuvable. Rien n'a été modifié." >&2
   exit 1
 fi
-for fichier in "$CORE/0Harmony.dll" "$MANAGED/mscorlib.dll" "$MANAGED/UnityEngine.CoreModule.dll" "$SRC/ia/consignes.txt" "$SRC/ia/consignes-intrigues.txt" "$SRC/ia/personnalites.txt" "$SRC/ia/modele.txt" "$SRC/../assets-mod/cabinet-medical.jpg" "$SRC/../assets-mod/creche.jpg"; do
+for fichier in "$CORE/0Harmony.dll" "$MANAGED/mscorlib.dll" "$MANAGED/UnityEngine.CoreModule.dll" "$SRC/ia/consignes.txt" "$SRC/ia/consignes-intrigues.txt" "$SRC/ia/preparer-ia.py" "$SRC/ia/personnalites.txt" "$SRC/ia/modele.txt" "$SRC/../assets-mod/cabinet-medical.jpg" "$SRC/../assets-mod/creche.jpg"; do
   if [ ! -f "$fichier" ]; then echo "Fichier requis introuvable : $fichier. Rien n'a été modifié." >&2; exit 1; fi
 done
 for logo in bebe-fille.png bebe-garcon.png bebes-jumeaux.png femme-enceinte.png tire-lait.png; do
@@ -63,6 +63,12 @@ mkdir -p "$IA"
 for fichier in consignes.txt consignes-intrigues.txt personnalites.txt modele.txt; do
   if [ ! -e "$IA/$fichier" ]; then cp -- "$SRC/ia/$fichier" "$IA/$fichier"; fi
 done
+
+# Outil de préchargement fourni par le mod : remplacement atomique sans suivre de lien cible.
+NOUVEAU="$(mktemp "$IA/.preparer-ia-XXXXXX")"
+cp -- "$SRC/ia/preparer-ia.py" "$NOUVEAU"
+mv -f -- "$NOUVEAU" "$IA/preparer-ia.py"
+NOUVEAU=""
 
 # Sauvegarde et préparation avant de remplacer l'aperçu précédent.
 if [ -f "$DEST" ]; then

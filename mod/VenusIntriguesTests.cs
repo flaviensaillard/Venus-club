@@ -18,6 +18,7 @@ public static class VenusIntriguesTests
         profils.Add(Profil("A")); V(Intrigues.Signaler(etat, profils, 2, client, "a", null, NaturePlainte.Menaces) == null, "identité ambiguë exclue"); profils.RemoveAt(3);
         V(Intrigues.Signaler(etat, profils, 2, "inconnu", "a", null, NaturePlainte.Menaces) == null, "client inexistant exclu");
         string incident = Intrigues.Signaler(etat, profils, 2, client, "a", "b", NaturePlainte.Menaces);
+        V(!String.IsNullOrWhiteSpace(etat.IncidentsIntrigues[0].DetailPlainte) && etat.IncidentsIntrigues[0].DetailPlainte == Intrigues.DetailInitial(NaturePlainte.Menaces), "faits de menace persistés dès la création");
         V(incident != null && Intrigues.LirePour(etat, profils, 2, incident, "a") != null && Intrigues.LirePour(etat, profils, 2, incident, "b") != null, "personne et témoin connaissent l'incident");
         V(Intrigues.TexteSecours(Intrigues.LirePour(etat, profils, 2, incident, "a"), "a").Contains("menacée") && Intrigues.TexteSecours(Intrigues.LirePour(etat, profils, 2, incident, "b"), "b").Contains("menaces signalées"), "secours adapté au rôle et aux faits");
         V(Intrigues.LirePour(etat, profils, 2, incident, "c") == null, "personne extérieure ne connaît pas l'incident");

@@ -127,7 +127,7 @@ namespace VenusMod
             if (!String.IsNullOrEmpty(temoin) && (String.Equals(personne, temoin, StringComparison.OrdinalIgnoreCase) || !PersonneValide(etat, profils, temoin))) return null;
             if (etat.IncidentsIntrigues == null) etat.IncidentsIntrigues = new List<IncidentIntrigue>();
             if (etat.SavoirsIntrigues == null) etat.SavoirsIntrigues = new List<SavoirIntrigue>();
-            var i = new IncidentIntrigue { Id = Guid.NewGuid().ToString("N"), ClientId = clientId, Personne = personne, Temoin = temoin, Jour = jour, Nature = nature };
+            var i = new IncidentIntrigue { Id = Guid.NewGuid().ToString("N"), ClientId = clientId, Personne = personne, Temoin = temoin, Jour = jour, Nature = nature, DetailPlainte = DetailInitial(nature) };
             etat.IncidentsIntrigues.Add(i);
             etat.SavoirsIntrigues.Add(new SavoirIntrigue { Personne = personne, IncidentId = i.Id });
             if (!String.IsNullOrEmpty(temoin)) etat.SavoirsIntrigues.Add(new SavoirIntrigue { Personne = temoin, IncidentId = i.Id });
@@ -492,6 +492,22 @@ namespace VenusMod
             else return false;
             d.DernierChoixJour = jour; d.JourProchain = jour + 1; return true;
         }
+        // Faits fictifs persistés dès la création ; jamais attribués à une interaction native.
+        // Les anciens incidents sans détail restent inconnus : pas de réécriture rétroactive.
+        public static string DetailInitial(NaturePlainte nature)
+        {
+            switch (nature)
+            {
+                case NaturePlainte.RefusIgnore: return "Après un refus de prolonger la prestation, le client a continué à insister malgré le refus.";
+                case NaturePlainte.Menaces: return "Après un refus de prolonger la prestation, le client a menacé de créer des problèmes au club. Les mots exacts ne sont pas connus.";
+                case NaturePlainte.Agression: return "La personne rapporte une agression par le client dans une cabine ; les gestes précis et blessures ne sont pas connus.";
+                case NaturePlainte.ViolencePhysique: return "Après un désaccord pendant une prestation, la personne rapporte que le client l'a frappée ; les blessures ne sont pas connues.";
+                case NaturePlainte.LimitesIgnorees: return "Pendant une prestation, la personne rapporte que le client a dépassé les limites convenues ; les gestes précis ne sont pas connus.";
+                case NaturePlainte.Intimidation: return "Le client a menacé de lui faire perdre son travail si elle racontait l'incident ; les mots exacts ne sont pas connus.";
+                default: return null;
+            }
+        }
+
         public static string DescriptionNature(NaturePlainte nature)
         {
             switch (nature)

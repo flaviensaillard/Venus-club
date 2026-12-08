@@ -20,6 +20,8 @@ public static class VenusDialoguesTests
         e.AjouterSouvenir(3, "decision", "Soutien confirmé.");
         var autre = new PersonnageEtat { Identifiant = "g", Age = 25, MajoriteConfirmee = true };
         V(autre.SouvenirsDialogues == null, "mémoires séparées par personnage");
+        e.AjouterSouvenir(3, "fille", "FAIT INVENTE PAR IA");
+        V(!OllamaDialogues.ContexteIntrigue(e).Contains("FAIT INVENTE PAR IA") && OllamaDialogues.ContexteIntrigue(e).Contains("reposes"), "intrigue : échanges joueur conservés sans présenter les inventions IA comme faits");
         V(OllamaDialogues.ContexteMemoire(e).Contains("Soutien confirmé") && OllamaDialogues.ContexteMemoire(e).Contains("reposes"), "mémoire transmise");
         e.AjouterSouvenir(1, "fille", "Le bracelet bleu est important.");
         for (int i = 0; i < 25; i++) e.AjouterSouvenir(4, "joueur", "Un échange récent ordinaire.");
