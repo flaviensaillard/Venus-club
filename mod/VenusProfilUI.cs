@@ -384,7 +384,7 @@ namespace VenusMod
                     personne.AjouterSouvenir(jour, "joueur", "Parlons d'une interruption.");
                     interruptionPersonnage = personne.Identifiant;
                     interruptionDebut = personne.DateDebutGrossesse; interruptionNumero = personne.NumeroGrossesse;
-                    FermerDiscussion(); defilement.y = indice * 390;
+                    FermerDiscussion(); defilement.y = indice * 500;
                 }
                 if (GUI.Button(new Rect(775, 765, 300, 43), "On en reparlera.", bouton))
                 { personne.AjouterSouvenir(jour, "joueur", "On en reparlera."); FermerDiscussion(); }

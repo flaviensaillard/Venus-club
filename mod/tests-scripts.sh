@@ -58,4 +58,17 @@ bash "$SRC/sauvegarder-avant-essai.sh" >/dev/null
 COPIE="$(find "$HOME" -maxdepth 1 -type d -name 'sauvegarde-venus-avant-essai-*' -print -quit)"
 [ "$(cat "$COPIE/save.sav_1")" = 'partie originale' ] && [ "$(cat "$COPIE/VenusClubMod/slot.json")" = 'état séparé' ] || exit 1
 [ "$(cat "$SAVE/save.sav_1")" = 'partie originale' ] || exit 1
+# L'installateur complet utilise les mêmes protections et sauvegarde quand une partie existe.
+[ "$(cat "$PLUGINS/VenusClubApercu.dll")" = 'nouvelle dll' ] || exit 1
+if VENUS_TEST_PGREP=0 bash "$SRC/installer-complet.sh" >/dev/null 2>&1; then echo "Installateur complet autorisé pendant le jeu" >&2; exit 1; fi
+AVANT=$(find "$HOME" -maxdepth 1 -type d -name 'sauvegarde-venus-avant-essai-*' | wc -l)
+bash "$SRC/installer-complet.sh" >/dev/null
+APRES=$(find "$HOME" -maxdepth 1 -type d -name 'sauvegarde-venus-avant-essai-*' | wc -l)
+[ "$APRES" -eq "$((AVANT + 1))" ] && [ "$(cat "$SAVE/save.sav_1")" = 'partie originale' ] && [ "$(cat "$IA/consignes.txt")" = 'consignes personnelles' ] || exit 1
+VENUS_SAVE_DIR="$T/nouvelle-partie" bash "$SRC/installer-complet.sh" >/dev/null
+mkdir -p "$T/sans-slot/VenusClubMod"; printf 'données existantes' > "$T/sans-slot/VenusClubMod/state"
+if VENUS_SAVE_DIR="$T/sans-slot" bash "$SRC/installer-complet.sh" >/dev/null 2>&1; then echo "Données sans sauvegarde ignorées" >&2; exit 1; fi
+[ "$(cat "$T/sans-slot/VenusClubMod/state")" = 'données existantes' ] || exit 1
+mkdir -p "$T/inconnu"; printf 'fichier inconnu' > "$T/inconnu/other"
+if VENUS_SAVE_DIR="$T/inconnu" bash "$SRC/installer-complet.sh" >/dev/null 2>&1; then echo "Dossier non reconnu ignoré" >&2; exit 1; fi
 printf 'Tests isolés des scripts réussis.\n'

@@ -2,45 +2,33 @@
 
 **Version expérimentale pour un premier essai** : les effets raccordés ci-dessous ont été testés avec des doubles, pas dans le jeu réel. Fermez d'abord le jeu et Steam si nécessaire. Les scripts cherchent le processus du jeu, mais cette détection est indicative : vérifiez vous-même qu'il est fermé. Conservez Proton Experimental et la configuration BepInEx existante.
 
-## 1. Récupérer le code
+## 1. Télécharger et installer tous les éléments du mod
 
-Dans un terminal, si le dossier `~/venus-mod-essai` n'existe pas déjà :
-
-```bash
-git clone --branch arena/1a9ac78c-venus-club https://github.com/flaviensaillard/Venus-club.git "$HOME/venus-mod-essai"
-cd "$HOME/venus-mod-essai"
-```
-
-Si vous avez déjà ce dossier, ne relancez pas `clone`. Vérifiez d'abord `git -C "$HOME/venus-mod-essai" status` : s'il contient des changements personnels, préservez-les. S'il est propre et sur la branche indiquée, récupérez la dernière version avec :
+Fermez le jeu. Dans le terminal, copiez ce bloc entier :
 
 ```bash
-cd "$HOME/venus-mod-essai"
-git pull --ff-only origin arena/1a9ac78c-venus-club
+bash <<'BASH'
+set -euo pipefail
+command -v git >/dev/null || { echo "Git est nécessaire : installez-le puis relancez." >&2; exit 1; }
+TMP="$(mktemp -d)"
+trap 'rm -rf -- "$TMP"' EXIT
+git clone --depth 1 --single-branch --branch arena/1a9ac78c-venus-club \
+  https://github.com/flaviensaillard/Venus-club.git "$TMP/Venus-club"
+bash "$TMP/Venus-club/mod/installer-complet.sh"
+BASH
 ```
 
-## 2. Faire une copie locale avant tout essai
+Le script récupère la version de cette branche dans un dossier temporaire, copie les sauvegardes reconnues du jeu et du mod si elles existent, compile puis installe la DLL unique contenant grossesse, lactation, crèche, dialogues et intrigues, ainsi que les images et logos. Les consignes, personnalités et choix de modèle déjà personnalisés ne sont pas écrasés. Il sauvegarde aussi l’ancienne DLL si elle existe. Une nouvelle partie sans sauvegarde reconnue ne produit pas de copie automatique. Si vos sauvegardes sont ailleurs, faites une copie manuelle avant l’essai.
 
-Depuis le dossier du dépôt :
+**Prérequis** : Linux Mint, Git, le jeu au chemin `~/Téléchargements/VCHH v9.5.0.1`, BepInEx déjà installé et le compilateur `mcs`. Si ce dernier manque, le script s’arrête avant modification ; sous Linux Mint, installez-le puis relancez :
 
 ```bash
-bash mod/sauvegarder-avant-essai.sh
+sudo apt-get update && sudo apt-get install mono-mcs
 ```
 
-Le script copie le dossier Proton connu, y compris `VenusClubMod` s'il existe, dans un nouveau dossier `~/sauvegarde-venus-avant-essai-*`. Il compare ensuite la copie aux fichiers sources. **Gardez le chemin affiché.** Si le script indique une erreur, n'utilisez pas la copie incomplète. Ne déplacez ni n'effacez la sauvegarde originale.
+Le script n’installe ni BepInEx, ni le jeu, ni Ollama ou un modèle. Pour les dialogues générés, Ollama doit être démarré sur le PC avec un modèle local ; sinon les textes de secours s’affichent. Le ZIP ancien dans `livrables/` ne représente pas nécessairement cette version : ne pas l’utiliser.
 
-La détection automatique du jeu n'est pas une garantie : la copie n'est fiable que si le jeu et les processus susceptibles d'écrire ces fichiers sont bien arrêtés. Si votre chemin de sauvegarde a changé, le script échoue sans chercher ailleurs.
-
-## 3. Installer l'aperçu expérimental
-
-```bash
-bash mod/installer-apercu.sh
-```
-
-Le script vérifie certains fichiers du jeu et BepInEx ainsi que le compilateur `mcs`, compile d'abord dans un dossier temporaire, conserve une copie de l'ancienne DLL du mod si présente, puis remplace la DLL. Les fichiers de consignes et personnalités déjà personnalisés ne sont pas écrasés. Si un prérequis manque ou que la compilation échoue, lire le message plutôt que de copier manuellement une autre DLL. La sauvegarde du jeu n'est pas modifiée par cet installateur.
-
-Les ressources et le code ont été vérifiés hors jeu avec des doubles BepInEx/Harmony ; cela ne prouve pas le comportement des véritables hooks. Le ZIP ancien dans `livrables/` ne représente pas nécessairement cette version : ne pas l'utiliser pour cet essai.
-
-## 4. Essai complet
+## 2. Essai complet
 
 Lancer le jeu avec Proton Experimental, charger une copie de partie, vérifier que l'interface s'ouvre, puis observer les messages et le journal BepInEx. Le suivi est désactivé par défaut : ouvrez « Suivi du club » puis activez « Suivi : DÉSACTIVÉ » dans l’onglet Grossesses. Ouvrir cet onglet crée les fiches des adultes recrutées ; seules les fiches présentes peuvent participer aux intrigues. Enregistrez ensuite sur le slot chargé. Une fois activé, les frais de crèche sont automatiques ; les ventes et bonus réels demandent toujours une confirmation distincte. Les ventes, frais et sauvegardes ne sont pas encore validés en jeu : il existe un risque de désynchronisation entre la partie et le fichier du mod. Ne pas utiliser une partie précieuse sans copie.
 
