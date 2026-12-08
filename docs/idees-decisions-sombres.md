@@ -43,3 +43,10 @@ Une employée adulte accuse un client important d'une agression. Le patron peut 
 ## Couvrir plusieurs faits — idée retenue par le joueur
 
 Le patron apprend qu'un même client important a déjà agressé plusieurs employées adultes. Il peut l'écarter ou continuer à l'accueillir pour préserver les revenus, malgré leurs avertissements. Les témoignages et les décisions passées pourraient alimenter le retour de bâton. Ce scénario est une idée non implémentée et non validée en jeu.
+
+## Retour du client dangereux et vérité découverte — idées retenues par le joueur
+
+- **Laisser revenir le client en connaissance de cause** : une employée adulte le reconnaît et refuse de le rencontrer. Le patron peut l'écarter ou cacher son retour pour conserver ce client, au détriment de sa sécurité.
+- **La victime apprend la vérité** : une fille découvre que le patron connaissait le danger avant l'incident. Il peut avouer, continuer à mentir ou tenter de persuader les autres qu'elle invente l'histoire.
+
+Ces pistes sont uniquement narratives pour l'instant ; les personnages gardent leur autonomie et leur mémoire. Elles ne sont pas implémentées ni validées en jeu.
