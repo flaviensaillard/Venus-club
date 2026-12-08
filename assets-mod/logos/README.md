@@ -1,5 +1,5 @@
 # Logos proposés pour le mod
 
-Cinq pictogrammes blancs, PNG 512 × 512 à fond transparent : bébé fille, bébé garçon, jumeaux, femme enceinte et vache à tête de femme. Ils sont dessinés comme une série pour rester lisibles sur les fonds sombres. Leurs noms ne constituent pas une classification automatique dans le jeu.
+Cinq illustrations PNG sur fond transparent : bébé fille, bébé garçon, jumeaux, femme enceinte et femme utilisant un tire-lait. Cette deuxième série est une proposition dans un style illustré et des couleurs coordonnées ; le style des logos originaux du jeu n'a pas pu être comparé ici.
 
-Ce sont des propositions générées pour le mod : les fichiers de texture des logos du jeu n'étaient pas accessibles pour comparaison visuelle ; la fidélité au style d'origine reste donc à vérifier. Ils ne sont pas encore installés ni affichés dans les écrans : leur intégration viendra après validation visuelle et choix des emplacements.
+Ces images ne sont pas encore installées ni affichées dans les écrans du mod. Leur intégration viendra après validation visuelle et choix des emplacements.
