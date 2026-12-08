@@ -394,42 +394,42 @@ namespace VenusMod
                 GUI.Label(new Rect(0, 32, zone.width, 45), creche
                     ? "Enfants accueillis et décisions de la crèche."
                     : "Collectez le lait pour chaque fille, puis préparez les cocktails.", normal);
-                EconomieAutorisation typeEconomie = creche ? EconomieAutorisation.FraisCreche : EconomieAutorisation.VentesEtBonus;
-                bool disponible = creche ? fraisDisponibles : bonusDisponible;
-                bool actifEconomie = creche ? etat.FraisCrecheAutorises : etat.BonusRevenusActif;
-                bool enAttente = consentement.EnAttente == typeEconomie;
+                bool enAttente = !creche && consentement.EnAttente == EconomieAutorisation.VentesEtBonus;
                 float hautListe = enAttente ? 215 : 125;
                 bool precedentEconomie = GUI.enabled;
                 try
                 {
-                    if (actifEconomie)
+                    if (creche)
                     {
-                        if (GUI.Button(new Rect(0, 78, 340, 36), creche ? "Désactiver les frais réels" : "Désactiver ventes et bonus réels", bouton))
+                        string indication = !etat.Actif ? "Suivi désactivé : frais de crèche suspendus." : !fraisDisponibles
+                            ? "Prélèvement de crèche indisponible : économie incompatible."
+                            : "Frais de crèche automatiques ; aucun débit si la crèche est vide.";
+                        GUI.Label(new Rect(0, 78, zone.width, 42), indication, normal);
+                    }
+                    else if (etat.BonusRevenusActif)
+                    {
+                        if (GUI.Button(new Rect(0, 78, 340, 36), "Désactiver ventes et bonus réels", bouton))
                         {
                             consentement.Annuler();
-                            if (creche) etat.FraisReelsCrecheActifs = false;
-                            else { if (avantChangementBonus != null) avantChangementBonus(); etat.BonusRevenusActif = false; }
+                            if (avantChangementBonus != null) avantChangementBonus();
+                            etat.BonusRevenusActif = false;
                         }
-                        if ((creche && etat.AncienTarifDifferent) || (!creche && etat.AncienBonusDifferent))
-                            GUI.Label(new Rect(355, 78, 380, 42), creche ? "Ancienne valeur : débits suspendus." : "Ancienne valeur : bonus suspendus, ventes possibles.", normal);
+                        if (etat.AncienBonusDifferent)
+                            GUI.Label(new Rect(355, 78, 380, 42), "Ancienne valeur : bonus suspendus, ventes possibles.", normal);
                     }
                     else
                     {
-                        GUI.enabled = precedentEconomie && disponible && etat.Actif;
-                        if (!enAttente && GUI.Button(new Rect(0, 78, 340, 36), creche ? "Activer les frais réels" : "Activer ventes et bonus réels", bouton))
-                            consentement.Demander(etat, typeEconomie, disponible);
+                        GUI.enabled = precedentEconomie && bonusDisponible && etat.Actif;
+                        if (!enAttente && GUI.Button(new Rect(0, 78, 340, 36), "Activer ventes et bonus réels", bouton))
+                            consentement.Demander(etat, EconomieAutorisation.VentesEtBonus, bonusDisponible);
                         GUI.enabled = precedentEconomie;
-                        if (!disponible || !etat.Actif) GUI.Label(new Rect(355, 78, 380, 42), "Activez le suivi ; économie compatible requise.", normal);
-                        else if (creche && etat.FraisReelsCrecheActifs && !etat.FraisCrecheAutorises)
-                            GUI.Label(new Rect(355, 78, 380, 42), "Ancien tarif suspendu : confirmez le nouveau tarif.", normal);
+                        if (!bonusDisponible || !etat.Actif) GUI.Label(new Rect(355, 78, 380, 42), "Activez le suivi ; économie compatible requise.", normal);
                         if (enAttente)
                         {
-                            GUI.Label(new Rect(0, 78, zone.width, 60), creche
-                                ? "Expérimental : 50 $ par enfant et par jour observé, prélevés sur l'argent du jeu ; pas de frais supplémentaires pour les bulletins. Utilisez une copie et sauvegardez."
-                                : "Expérimental : ventes et bonus modifieront l'argent du jeu. Utilisez une copie ; sauvegardes non synchronisées. Sauvegardez ensuite.", normal);
-                            GUI.enabled = precedentEconomie && disponible && etat.Actif;
+                            GUI.Label(new Rect(0, 78, zone.width, 60), "Expérimental : ventes et bonus modifieront l'argent du jeu. Utilisez une copie ; sauvegardes non synchronisées. Sauvegardez ensuite.", normal);
+                            GUI.enabled = precedentEconomie && bonusDisponible && etat.Actif;
                             if (GUI.Button(new Rect(0, 145, 330, 38), "Confirmer l'activation", bouton))
-                                consentement.Confirmer(etat, typeEconomie, disponible, avantChangementBonus);
+                                consentement.Confirmer(etat, EconomieAutorisation.VentesEtBonus, bonusDisponible, avantChangementBonus);
                             GUI.enabled = precedentEconomie;
                             if (GUI.Button(new Rect(345, 145, 150, 38), "Annuler", bouton)) consentement.Annuler();
                         }

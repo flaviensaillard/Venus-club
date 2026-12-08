@@ -177,21 +177,23 @@ namespace VenusMod
     {
         // À appeler seulement après comptabilisation d'un nouveau jour consécutif.
         // Les montants non prélevés sont historiques, sans rattrapage automatique.
-        public static ResultatFraisCreche Prelever(EtatPartie etat, BonusRevenusJeu economie, int jour)
+        public static ResultatFraisCreche Prelever(EtatPartie etat, BonusRevenusJeu economie, int jour, IList<ProfilJeu> profils)
         {
-            if (etat == null || economie == null || !etat.Actif || !etat.FraisCrecheAutorises || jour < 0 || jour == Int32.MaxValue ||
+            if (etat == null || economie == null || profils == null || !etat.Actif || jour < 0 || jour == Int32.MaxValue ||
                 (etat.DernierJour >= 0 && jour < etat.DernierJour))
                 return ResultatFraisCreche.NonApplicable;
             int code = jour + 1;
             if (etat.JourBudgetCrecheCode != code || etat.JourBudgetComptabiliseCode != code || etat.JoursComptabilisesCreche <= 0 || etat.JourFraisReelsCrecheCode >= code ||
                 etat.JourFraisReelsCrecheCode < 0 || etat.DernierCoutCrecheSimule < 0 || etat.FraisCrechePreleves < 0 || etat.FraisCrecheNonPreleves < 0)
                 return ResultatFraisCreche.NonApplicable;
-            long montant = etat.DernierCoutCrecheSimule;
+            // Ne jamais débiter un ancien montant si la crèche est désormais vide.
+            long montant = etat.EstimerCoutCreche(profils);
+            if (montant != etat.DernierCoutCrecheSimule) return ResultatFraisCreche.NonApplicable;
             long totalPaye = checked(etat.FraisCrechePreleves + montant);
             long totalIgnore = checked(etat.FraisCrecheNonPreleves + montant);
             // Marquer avant l'appel : aucune seconde tentative dans cette session en cas d'exception.
             etat.JourFraisReelsCrecheCode = code;
-            if (montant == 0) return ResultatFraisCreche.Preleve;
+            if (montant == 0) return ResultatFraisCreche.NonApplicable;
             if (montant <= Int32.MaxValue && economie.Debiter((int)montant))
             {
                 etat.FraisCrechePreleves = totalPaye;

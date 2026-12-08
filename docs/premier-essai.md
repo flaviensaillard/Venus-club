@@ -37,7 +37,7 @@ Les ressources et le code ont été vérifiés hors jeu avec des doubles BepInEx
 
 ## 4. Essai complet
 
-Lancer le jeu avec Proton Experimental, charger une copie de partie, vérifier que l'interface s'ouvre, puis observer les messages et le journal BepInEx. Le suivi et les fonctions économiques réelles restent désactivés par défaut ; les opérations d'argent demandent une confirmation distincte. Les ventes, frais et sauvegardes ne sont pas encore validés en jeu : il existe un risque de désynchronisation entre la partie et le fichier du mod. Ne pas utiliser une partie précieuse sans copie.
+Lancer le jeu avec Proton Experimental, charger une copie de partie, vérifier que l'interface s'ouvre, puis observer les messages et le journal BepInEx. Le suivi est désactivé par défaut. Une fois activé, les frais de crèche sont automatiques ; les ventes et bonus réels demandent toujours une confirmation distincte. Les ventes, frais et sauvegardes ne sont pas encore validés en jeu : il existe un risque de désynchronisation entre la partie et le fichier du mod. Ne pas utiliser une partie précieuse sans copie.
 
 Ollama doit tourner localement pour les réponses générées ; sinon le texte de secours est utilisé. Les noms, messages et extraits de mémoire sont transmis au serveur Ollama local ; les sauvegardes du mod ne sont pas synchronisées atomiquement avec celles du jeu.
 
@@ -53,4 +53,4 @@ L'installateur copie les cinq logos validés. Le suivi affiche les pictogrammes 
 
 ## Frais de crèche
 
-Les frais réels demandent une activation puis une confirmation dans l'onglet Crèche. Le forfait choisi est de 50 $ par enfant présent en crèche et par jour de jeu consécutif observé. Les événements n'ajoutent pas de frais séparés ; leurs effets d'ambiance restent propres au mod. L'activation ne rattrape pas la journée en cours ni les jours non observés ; si le solde est insuffisant, aucun débit ni rattrapage automatique. Une autorisation d'une version antérieure est suspendue et doit être confirmée à nouveau. Ce pont économique est expérimental, non validé en jeu : conserver une copie de la partie et des données du mod.
+Une fois le suivi du mod activé, les frais de crèche sont automatiques, sans bouton d'activation : 50 $ par enfant présent en crèche et par jour de jeu consécutif observé. Aucun prélèvement s'il n'y a aucun enfant en crèche ; les enfants placés ailleurs ne sont pas comptés. Les événements n'ajoutent pas de frais séparés ; leurs effets d'ambiance restent propres au mod. Les jours non observés ne sont pas rattrapés ; si le solde est insuffisant, aucun débit ni rattrapage automatique. Le prélèvement est suspendu si le suivi ou le pont économique est indisponible. Les anciennes options de frais enregistrées sont ignorées. Ce pont économique est expérimental, non validé en jeu : conserver une copie de la partie et des données du mod.

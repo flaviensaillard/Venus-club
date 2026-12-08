@@ -192,11 +192,9 @@ namespace VenusMod
         [OptionalField] public int JourBudgetComptabiliseCode;
         [OptionalField] public long DernierCoutCrecheSimule;
         [OptionalField] public long CoutEvenementsCrecheSimule;
-        // Opt-in distinct : les anciens fichiers ne prélèvent rien.
+        // Champs conservés pour lire les anciennes sauvegardes, sans effet sur le forfait automatique.
         [OptionalField] public bool FraisReelsCrecheActifs;
-        // Anciennes autorisations au tarif précédent ne valent pas consentement au nouveau tarif.
         [OptionalField] public int VersionTarifReelCreche;
-        public bool FraisCrecheAutorises { get { return FraisReelsCrecheActifs && VersionTarifReelCreche == 1 && !AncienTarifDifferent; } }
         [OptionalField] public int JourFraisReelsCrecheCode;
         [OptionalField] public long FraisCrechePreleves;
         [OptionalField] public long FraisCrecheNonPreleves;

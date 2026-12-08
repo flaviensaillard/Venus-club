@@ -56,7 +56,7 @@ finish(im,'02-lactation.jpg')
 
 # Les quantités fille/garçon désignent les naissances détaillées connues.
 im=base('Crèche');d=ImageDraw.Draw(im);text(d,(400,315),'Crèche',20,True);text(d,(400,347),'Enfants accueillis et décisions de la crèche.')
-button(d,400,393,340,36,'Activer les frais réels');text(d,(400,440),'Personnage exemple',20,True)
+text(d,(400,393),'Frais de crèche automatiques ; aucun débit si la crèche est vide.');text(d,(400,440),'Personnage exemple',20,True)
 text(d,(400,470),'Naissances : 3   |   Crèche : 2   |   Placements : 1   |   Interruptions : 0')
 text(d,(400,510),'Détails connus :')
 for name,x in [('bebe-fille',555),('bebe-garcon',705),('bebes-jumeaux',855)]:icon(im,name,x,500)

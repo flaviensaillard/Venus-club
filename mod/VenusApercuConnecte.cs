@@ -189,7 +189,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         bool bureauOuvert = bureauType != null && UnityEngine.Object.FindObjectOfType(bureauType) != null;
         visible = (clubType != null && UnityEngine.Object.FindObjectOfType(clubType) != null) || bureauOuvert;
         if (!visible && ouvert) Fermer();
-        if (!visible || lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain)
+        if (lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain)
         {
             messagesNonLus = 0;
             return;
@@ -199,11 +199,13 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             int jour = lecture.Jour();
             if (!VerifierJour(jour)) return;
             var profils = lecture.AdultesConfirmes(confirms);
-            if (sauvegardes.Etat.ComptabiliserCreche(jour, profils) && bonusRevenus != null && bonusRevenus.DepenseDisponible && sauvegardes.Etat.FraisCrecheAutorises)
+            if (sauvegardes.Etat.ComptabiliserCreche(jour, profils))
             {
-                try
+                if (sauvegardes.Etat.DernierCoutCrecheSimule > 0 && (bonusRevenus == null || !bonusRevenus.DepenseDisponible))
+                    Logger.LogWarning("Frais de crèche non prélevés : économie indisponible ; pas de rattrapage automatique.");
+                else if (bonusRevenus != null && bonusRevenus.DepenseDisponible) try
                 {
-                    var frais = VenusMod.FraisReelsCreche.Prelever(sauvegardes.Etat, bonusRevenus, jour);
+                    var frais = VenusMod.FraisReelsCreche.Prelever(sauvegardes.Etat, bonusRevenus, jour, profils);
                     if (frais == VenusMod.ResultatFraisCreche.NonPreleve) Logger.LogWarning("Frais de crèche non prélevés : solde insuffisant ou économie indisponible ; pas de rattrapage automatique.");
                     else if (frais == VenusMod.ResultatFraisCreche.Preleve && sauvegardes.Etat.DernierCoutCrecheSimule > 0) Logger.LogInfo("Frais de crèche prélevés : " + sauvegardes.Etat.DernierCoutCrecheSimule + ".");
                 }
@@ -214,6 +216,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
                 }
             }
             if (!sauvegardes.SuiviSain) return;
+            if (!visible) { messagesNonLus = 0; return; }
             VenusMod.Notifications.MettreAJour(sauvegardes.Etat, jour, profils);
             VenusMod.Notifications.MettreAJourCreche(sauvegardes.Etat, jour, profils);
             messagesNonLus = VenusMod.Notifications.NombreNonLusVisibles(sauvegardes.Etat, profils);
