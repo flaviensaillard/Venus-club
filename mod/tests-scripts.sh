@@ -34,6 +34,16 @@ bash "$SRC/installer-apercu.sh" >/dev/null
 [ "$(cat "$PLUGINS/VenusClubApercu.dll")" = 'nouvelle dll' ] || exit 1
 [ "$(cat "$IA/consignes.txt")" = 'consignes personnelles' ] || exit 1
 [ -f "$IA/personnalites.txt" ] && [ -f "$PLUGINS/VenusClubAssets/creche.jpg" ] || exit 1
+for logo in bebe-fille.png bebe-garcon.png bebes-jumeaux.png femme-enceinte.png tire-lait.png; do
+  cmp "$SRC/../assets-mod/logos/$logo" "$PLUGINS/VenusClubAssets/logos/$logo" || exit 1
+done
+# La mise à jour remplace aussi un ancien logo sans suivre un lien de destination.
+printf 'logo externe intact' > "$T/logo-externe"
+rm "$PLUGINS/VenusClubAssets/logos/bebe-fille.png"
+ln -s "$T/logo-externe" "$PLUGINS/VenusClubAssets/logos/bebe-fille.png"
+bash "$SRC/installer-apercu.sh" >/dev/null
+[ "$(cat "$T/logo-externe")" = 'logo externe intact' ] && [ ! -L "$PLUGINS/VenusClubAssets/logos/bebe-fille.png" ] || exit 1
+cmp "$SRC/../assets-mod/logos/bebe-fille.png" "$PLUGINS/VenusClubAssets/logos/bebe-fille.png" || exit 1
 PRECEDENT="$(find "$HOME" -maxdepth 1 -type d -name 'venus-apercu-avant-*' -print -quit)"
 [ "$(cat "$PRECEDENT/VenusClubApercu.dll")" = 'ancienne dll' ] || exit 1
 # Un lien cible ne doit pas entraîner d'écriture dans le fichier pointé.

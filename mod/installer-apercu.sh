@@ -31,6 +31,9 @@ fi
 for fichier in "$CORE/0Harmony.dll" "$MANAGED/mscorlib.dll" "$MANAGED/UnityEngine.CoreModule.dll" "$SRC/ia/consignes.txt" "$SRC/ia/personnalites.txt" "$SRC/ia/modele.txt" "$SRC/../assets-mod/cabinet-medical.jpg" "$SRC/../assets-mod/creche.jpg"; do
   if [ ! -f "$fichier" ]; then echo "Fichier requis introuvable : $fichier. Rien n'a été modifié." >&2; exit 1; fi
 done
+for logo in bebe-fille.png bebe-garcon.png bebes-jumeaux.png femme-enceinte.png tire-lait.png; do
+  if [ ! -f "$SRC/../assets-mod/logos/$logo" ]; then echo "Logo requis introuvable : $logo. Rien n'a été modifié." >&2; exit 1; fi
+done
 TEMP="$(mktemp -d)"
 NOUVEAU=""
 nettoyer() { rm -rf -- "$TEMP"; if [ -n "$NOUVEAU" ]; then rm -f -- "$NOUVEAU"; fi; }
@@ -72,6 +75,15 @@ for image in cabinet-medical.jpg creche.jpg; do
   if [ ! -e "$ASSETS/$image" ]; then
     cp -- "$SRC/../assets-mod/$image" "$ASSETS/$image"
   fi
+done
+# Les logos font partie du mod et sont mis à jour à chaque installation.
+# Chaque remplacement utilise un fichier temporaire dans le même dossier.
+mkdir -p "$ASSETS/logos"
+for logo in bebe-fille.png bebe-garcon.png bebes-jumeaux.png femme-enceinte.png tire-lait.png; do
+  NOUVEAU="$(mktemp "$ASSETS/logos/.logo-XXXXXX")"
+  cp -- "$SRC/../assets-mod/logos/$logo" "$NOUVEAU"
+  mv -f -- "$NOUVEAU" "$ASSETS/logos/$logo"
+  NOUVEAU=""
 done
 # Remplacement atomique dans le même dossier : ne suit pas un éventuel lien du nom cible.
 NOUVEAU="$(mktemp "$PLUGINS/.VenusClubApercu-XXXXXX")"

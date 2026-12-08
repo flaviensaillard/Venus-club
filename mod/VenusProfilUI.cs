@@ -47,6 +47,21 @@ namespace VenusMod
         private EtatPartie sessionDecision;
         private readonly System.Random aleatoireNaissances = new System.Random();
         private GUIStyle titre, normal, bouton;
+        private Texture2D logoFille, logoGarcon, logoJumeaux, logoGrossesse, logoLait;
+        public void ConfigurerLogos(Texture2D fille, Texture2D garcon, Texture2D jumeaux, Texture2D grossesse, Texture2D lait)
+        {
+            logoFille = fille; logoGarcon = garcon; logoJumeaux = jumeaux; logoGrossesse = grossesse; logoLait = lait;
+        }
+        // Le texte de remplacement conserve la signification si une image est manquante.
+        private void CompteVisuel(float x, float y, Texture2D image, string secours, int nombre, string precision)
+        {
+            if (image != null)
+            {
+                GUI.DrawTexture(new Rect(x, y, 42, 42), image, ScaleMode.ScaleToFit);
+                GUI.Label(new Rect(x + 45, y + 9, 175, 30), "× " + nombre + precision, normal);
+            }
+            else GUI.Label(new Rect(x, y + 9, 205, 30), secours + " : " + nombre + precision, normal);
+        }
 
         private void Styles()
         {
@@ -87,7 +102,9 @@ namespace VenusMod
                 ResumeSuivi resume = etat.Resumer(adultes, jour);
                 GUI.Label(new Rect(0, 0, zone.width, 30), "Personnages confirmés adultes : " + resume.Personnages, titre);
                 GUI.Label(new Rect(0, 30, zone.width, 30), etat.Actif ? "Suivi expérimental activé. Sauvegardez après modification." : "Suivi désactivé.", normal);
-                GUI.Label(new Rect(0, 57, zone.width, 40), "Grossesses : " + resume.Grossesses + "  |  Repos : " + resume.Convalescences + "  |  Lactation : " + resume.Lactations, normal);
+                CompteVisuel(0, 56, logoGrossesse, "Grossesses", resume.Grossesses, "");
+                GUI.Label(new Rect(225, 65, 150, 30), "Repos : " + resume.Convalescences, normal);
+                CompteVisuel(390, 56, logoLait, "Lactations", resume.Lactations, "");
                 if (adultes.Count == 0)
                 {
                     GUI.Label(new Rect(0, 85, zone.width, 100), "Aucun personnage confirmé. Les âges absents, non confirmés ou ambigus sont exclus.", normal);
@@ -426,13 +443,25 @@ namespace VenusMod
                         string info;
                         if (creche)
                             info = personne == null ? "Naissances : 0   |   Crèche : 0   |   Placements : 0   |   Interruptions : 0"
-                                : "Naissances : " + personne.Naissances + "   |   Crèche : " + personne.BebeCreche + "   |   Placements : " + personne.BebePlaces + "   |   Interruptions : " + personne.Interruptions +
-                                    "\nFilles : " + personne.NaissancesFilles + "  |  Garçons : " + personne.NaissancesGarcons + "  |  Grossesses gémellaires : " + personne.GrossessesJumelles;
+                                : "Naissances : " + personne.Naissances + "   |   Crèche : " + personne.BebeCreche + "   |   Placements : " + personne.BebePlaces + "   |   Interruptions : " + personne.Interruptions;
                         else
                             info = personne != null && personne.EnLactation(jour)
                                 ? "Lactation : " + (5 - (jour - personne.DernierAccouchement)) + " jours restants."
                                 : "Aucune période de lactation enregistrée.";
-                        GUI.Label(new Rect(decalage, y + 30, contenu.width - decalage - 8, creche ? 80 : 30), info, normal);
+                        GUI.Label(new Rect(decalage, y + 30, contenu.width - decalage - 8, 30), info, normal);
+                        if (creche)
+                        {
+                            // Ces totaux concernent les naissances connues, pas la répartition actuelle en crèche.
+                            int filles = personne == null ? 0 : personne.NaissancesFilles;
+                            int garcons = personne == null ? 0 : personne.NaissancesGarcons;
+                            int jumeaux = personne == null ? 0 : personne.GrossessesJumelles;
+                            GUI.Label(new Rect(0, y + 70, 155, 30), "Détails connus :", normal);
+                            CompteVisuel(155, y + 60, logoFille, "Filles", filles, "");
+                            CompteVisuel(305, y + 60, logoGarcon, "Garçons", garcons, "");
+                            CompteVisuel(455, y + 60, logoJumeaux, "Jumeaux", jumeaux, " grossesses");
+                        }
+                        else if (logoLait != null)
+                            GUI.DrawTexture(new Rect(Math.Max(decalage, contenu.width - 55), y + 4, 42, 42), logoLait, ScaleMode.ScaleToFit);
                         if (creche && personne != null)
                         {
                             Notification bulletin = DernierBulletinCreche(etat, personne.Identifiant);

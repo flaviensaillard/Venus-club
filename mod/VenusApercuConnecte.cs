@@ -27,6 +27,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private string erreurNotifications;
     private float prochainTest;
     private Texture2D fond, voile, rose, roseActif, cabinet, creche;
+    private Texture2D logoFille, logoGarcon, logoJumeaux, logoGrossesse, logoLait;
     private GUIStyle panneau, panneauInterieur, titre, texte, bouton, boutonActif;
 
     private void Awake()
@@ -53,6 +54,13 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         string repertoire = Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "plugins", "VenusClubAssets");
         cabinet = ChargerImage(Path.Combine(repertoire, "cabinet-medical.jpg"));
         creche = ChargerImage(Path.Combine(repertoire, "creche.jpg"));
+        string logos = Path.Combine(repertoire, "logos");
+        logoFille = ChargerLogo(logos, "bebe-fille.png");
+        logoGarcon = ChargerLogo(logos, "bebe-garcon.png");
+        logoJumeaux = ChargerLogo(logos, "bebes-jumeaux.png");
+        logoGrossesse = ChargerLogo(logos, "femme-enceinte.png");
+        logoLait = ChargerLogo(logos, "tire-lait.png");
+        vue.ConfigurerLogos(logoFille, logoGarcon, logoJumeaux, logoGrossesse, logoLait);
     }
 
     private void EffacerInteractions()
@@ -145,6 +153,25 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         var image = new Texture2D(2, 2, TextureFormat.RGB24, false);
         if (!ImageConversion.LoadImage(image, File.ReadAllBytes(chemin))) { Destroy(image); return null; }
         return image;
+    }
+
+    private Texture2D ChargerLogo(string dossier, string nom)
+    {
+        try
+        {
+            string chemin = Path.Combine(dossier, nom);
+            if (!File.Exists(chemin)) { Logger.LogWarning("Logo absent : " + nom + "; texte de remplacement utilisé."); return null; }
+            var image = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (ImageConversion.LoadImage(image, File.ReadAllBytes(chemin))) return image;
+            }
+            catch { Destroy(image); throw; }
+            Destroy(image);
+            Logger.LogWarning("Logo illisible : " + nom + "; texte de remplacement utilisé.");
+        }
+        catch (Exception e) { Logger.LogWarning("Logo indisponible : " + nom + " : " + e.Message); }
+        return null;
     }
 
     private void Update()
@@ -351,6 +378,11 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         if (roseActif != null) Destroy(roseActif);
         if (cabinet != null) Destroy(cabinet);
         if (creche != null) Destroy(creche);
+        if (logoFille != null) Destroy(logoFille);
+        if (logoGarcon != null) Destroy(logoGarcon);
+        if (logoJumeaux != null) Destroy(logoJumeaux);
+        if (logoGrossesse != null) Destroy(logoGrossesse);
+        if (logoLait != null) Destroy(logoLait);
     }
 }
 
