@@ -227,3 +227,7 @@ Ajout d'une proposition JSON limitée à un nom, un trait, une catégorie contr�
 ### Avertissement et transaction de protection
 
 Lorsqu'une témoin est disponible, un avertissement précède désormais la discussion avec la personne concernée ; le choix est conservé chez la témoin. Pour la protection payante, confirmation explicite de 500 $, validation de l'étape et de l'identité, appel économique vérifié, anti-doublon et suspension sur résultat incertain. Ce n'est pas un avertissement avant le premier incident, qui est déjà connu de la témoin. Tests de confirmation/annulation via GUI simulée, économie fictive, débordement, échec après mutation et sauvegarde ; aucune validation dans le jeu. Les sauvegardes ne sont pas atomiques. Voir `docs/chantier-intrigues.md`.
+
+### Prévention, révélation et alliée
+
+L'avertissement est désormais un incident de menaces distinct précédant la première plainte : l'écouter permet d'éviter cette plainte fictive. Ajout de la révélation à la deuxième personne, de l'alliée (si trois adultes distinctes sont disponibles), de la menace narrative et de la confrontation avec échanges explicites de connaissances. Les éléments connus sont filtrés pour les requêtes Ollama. La présentation exige le marqueur d'une fermeture de cabine la veille. Tests de parcours GUI à deux et à trois, prévention, mémoire, absence d'une seconde adulte, API simulée et compilation avec stubs ; aucun essai en jeu. Les cinq autres idées n'ont pas toutes de scénarios dédiés. Voir `docs/chantier-intrigues.md`.

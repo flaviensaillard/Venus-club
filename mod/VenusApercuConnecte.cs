@@ -387,7 +387,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             if (!ouvert)
             {
                 if (lecture != null && sauvegardes != null && sauvegardes.Etat != null && sauvegardes.SuiviSain &&
-                    sauvegardes.Etat.Actif && BureauOuvert() && RapportTermine())
+                    sauvegardes.Etat.Actif && BureauOuvert() && RapportTermine() && VenusMod.PreparationMatin.EstMatinApresSoiree(sauvegardes.Etat, lecture.Jour()))
                 {
                     try
                     {
@@ -409,7 +409,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
                     catch (Exception e) { Logger.LogWarning("Intrigue indisponible : " + e.Message); }
                 }
                 if (lecture != null && sauvegardes != null && sauvegardes.Etat != null && sauvegardes.SuiviSain &&
-                    sauvegardes.Etat.Actif && !BureauOuvert() && RapportTermine())
+                    sauvegardes.Etat.Actif && !BureauOuvert() && RapportTermine() && VenusMod.PreparationMatin.EstMatinApresSoiree(sauvegardes.Etat, lecture.Jour()))
                 {
                     try
                     {
@@ -430,7 +430,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
                 try
                 {
                     if (lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain || !RapportTermine() ||
-                        !VerifierJour(lecture.Jour()) || intriguesVue.Dessiner(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), lecture.Jour(), BureauOuvert(), panneau)) Fermer();
+                        !VerifierJour(lecture.Jour()) || !VenusMod.PreparationMatin.EstMatinApresSoiree(sauvegardes.Etat, lecture.Jour()) || intriguesVue.Dessiner(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), lecture.Jour(), BureauOuvert(), panneau)) Fermer();
                 }
                 catch (Exception e) { Fermer(); Logger.LogWarning("Scène d'intrigue indisponible : " + e.Message); }
                 return;

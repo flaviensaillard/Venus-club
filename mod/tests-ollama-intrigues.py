@@ -32,13 +32,14 @@ server = http.server.HTTPServer(('127.0.0.1', 11434), Handler)
 thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
 try: subprocess.run(sys.argv[1:], check=True)
 finally: server.shutdown(); server.server_close(); thread.join()
-if len(records) != 6: raise SystemExit('Nombre de requêtes inattendu.')
+if len(records) != 7: raise SystemExit('Nombre de requêtes inattendu.')
 a, b = records[0]['prompt'], records[1]['prompt']
 if ('souvenir privé alice' not in a or 'souvenir privé béa' in a or 'étouffer' not in a or
     'souvenir privé béa' not in b or 'souvenir privé alice' in b or 'étouffer' in b or 'Aucune décision' not in b):
     raise SystemExit('Isolation des connaissances ou souvenirs incorrecte.')
 if 'Je te soutiens.' not in records[2]['prompt'] or 'Je te soutiens.' not in records[3]['prompt'] or not records[3]['system'].startswith('Classe le ton'):
     raise SystemExit('Saisie et classification non séparées.')
-if any(record.get('format') != 'json' for record in records[4:]): raise SystemExit('Mode JSON de proposition absent.')
-if any('Alice' in record['prompt'] or 'souvenir privé' in record['prompt'] for record in records[4:]): raise SystemExit('Une proposition divulgue des données de partie.')
+if 'fait supplémentaire vérifié' not in records[4]['prompt']: raise SystemExit('Contexte de scène absent.')
+if any(record.get('format') != 'json' for record in records[5:]): raise SystemExit('Mode JSON de proposition absent.')
+if any('Alice' in record['prompt'] or 'souvenir privé' in record['prompt'] for record in records[5:]): raise SystemExit('Une proposition divulgue des données de partie.')
 print('API simulée : chaque locutrice reçoit uniquement ses connaissances et souvenirs.')

@@ -59,33 +59,46 @@ namespace VenusMod
         {
             if (etat == null || !etat.Actif || d == null || !object.ReferenceEquals(Intrigues.ProchainDossier(etat, jour), d)) return false;
             IncidentIntrigue initial = Incident(etat, d.IncidentInitial);
-            if (initial == null || Intrigues.LirePour(etat, profils, jour, initial.Id, initial.Personne) == null) return false;
+            if (initial == null || (d.Etape != EtapeIntrigue.Avertissement && Intrigues.LirePour(etat, profils, jour, initial.Id, initial.Personne) == null)) return false;
             if (d.Etape == EtapeIntrigue.SecondePlainte && String.IsNullOrEmpty(d.IncidentSecond))
             {
-                foreach (ProfilJeu p in profils)
+                // Privilégier une autre personne que la témoin pour rendre possible l'intrigue de l'alliée.
+                for (int passage = 0; passage < 2 && String.IsNullOrEmpty(d.IncidentSecond); passage++)
+                    foreach (ProfilJeu p in profils)
+                    {
+                        if (p == null || String.Equals(p.Dossier, initial.Personne, StringComparison.OrdinalIgnoreCase) ||
+                            (passage == 0 && String.Equals(p.Dossier, initial.Temoin, StringComparison.OrdinalIgnoreCase))) continue;
+                        if (Intrigues.PreparerSecondePlainte(etat, profils, jour, d.Id, p.Dossier)) break;
+                    }
+                if (String.IsNullOrEmpty(d.IncidentSecond))
                 {
-                    if (p == null || String.Equals(p.Dossier, initial.Personne, StringComparison.OrdinalIgnoreCase)) continue;
-                    if (Intrigues.PreparerSecondePlainte(etat, profils, jour, d.Id, p.Dossier)) break;
+                    // Laisser le joueur patienter ou clore, sans conclure silencieusement.
+                    Fermer(); session = etat; dossierId = d.Id; return true;
                 }
-                if (String.IsNullOrEmpty(d.IncidentSecond)) return false;
             }
-            IncidentIntrigue parle = d.Etape == EtapeIntrigue.SecondePlainte ? Incident(etat, d.IncidentSecond) : initial;
+            if (d.Etape == EtapeIntrigue.Revelation && !Intrigues.PreparerRevelation(etat, profils, jour, d.Id)) return false;
+            if (d.Etape == EtapeIntrigue.Alliee && !Intrigues.PreparerAlliee(etat, profils, jour, d.Id) && !Intrigues.PasserAllieeAbsente(etat, profils, jour, d.Id)) return false;
+            if (d.Etape == EtapeIntrigue.Confrontation && !Intrigues.PreparerConfrontation(etat, profils, jour, d.Id)) return false;
+            IncidentIntrigue parle = d.Etape == EtapeIntrigue.SecondePlainte ? Incident(etat, d.IncidentSecond) :
+                d.Etape == EtapeIntrigue.Avertissement && !String.IsNullOrEmpty(d.IncidentAvertissement) ? Incident(etat, d.IncidentAvertissement) : initial;
             if (parle == null) return false;
-            string locutrice = d.Etape == EtapeIntrigue.Avertissement ? initial.Temoin : parle.Personne;
+            IncidentIntrigue second = Incident(etat, d.IncidentSecond);
+            string locutrice = (d.Etape == EtapeIntrigue.Avertissement || d.Etape == EtapeIntrigue.Alliee) ? initial.Temoin :
+                d.Etape == EtapeIntrigue.Revelation && second != null ? second.Personne : parle.Personne;
             ProfilJeu profil = Profil(profils, locutrice); PersonnageEtat fiche = Fiche(etat, locutrice);
             if (profil == null || fiche == null || Intrigues.LirePour(etat, profils, jour, parle.Id, locutrice) == null) return false;
             Fermer(); session = etat; dossierId = d.Id; d.SceneDejaOuverte = true;
             if (d.Etape == EtapeIntrigue.Plainte || d.Etape == EtapeIntrigue.SecondePlainte || d.Etape == EtapeIntrigue.Avertissement)
             {
-                Lancer(etat, profils, profil, fiche, jour, parle.Id, null);
+                Lancer(etat, profils, profil, fiche, jour, parle.Id, null, d);
             }
             return true;
         }
-        private void Lancer(EtatPartie etat, IList<ProfilJeu> profils, ProfilJeu profil, PersonnageEtat fiche, int jour, string incidentId, string message)
+        private void Lancer(EtatPartie etat, IList<ProfilJeu> profils, ProfilJeu profil, PersonnageEtat fiche, int jour, string incidentId, string message, DossierIntrigue dossier)
         {
             int demande; lock (verrou) { demande = ++generation; attente = true; reponseAEnregistrer = false; evaluationEnAttente = 0; }
             object source = profil.Source;
-            try { ollama.GenererIncidentAvecEvaluation(etat, profils, profil, fiche, jour, incidentId, message, (reponse, evaluation) => {
+            try { ollama.GenererIncidentAvecEvaluation(etat, profils, profil, fiche, jour, incidentId, message, Intrigues.ContexteScene(etat, profils, jour, dossier, profil.Dossier), (reponse, evaluation) => {
                 lock (verrou) { if (generation == demande) { texteGenere = reponse; attente = false; reponseAEnregistrer = !String.IsNullOrWhiteSpace(reponse); evaluationEnAttente = evaluation; sourceEvaluation = source; jourEvaluation = jour; incidentEvaluation = incidentId; } }
             }); }
             catch { lock (verrou) { if (generation == demande) attente = false; } }
@@ -110,9 +123,20 @@ namespace VenusMod
             DossierIntrigue d = Intrigues.ProchainDossier(etat, jour);
             if (d == null || d.Id != dossierId) { Fermer(); return true; }
             IncidentIntrigue initial = Incident(etat, d.IncidentInitial);
-            IncidentIntrigue parle = d.Etape == EtapeIntrigue.SecondePlainte ? Incident(etat, d.IncidentSecond) : initial;
+            if (initial != null && d.Etape == EtapeIntrigue.SecondePlainte && String.IsNullOrEmpty(d.IncidentSecond))
+            {
+                Styles(); GUI.Box(new Rect(75, 535, 1418, 310), GUIContent.none, panneau);
+                GUI.Label(new Rect(105, 570, 1290, 100), "Aucune autre fille adulte suivie n'est disponible pour cette suite. Vous pouvez attendre ou clore l'affaire sans inventer de seconde victime.", texte);
+                if (GUI.Button(new Rect(105, 720, 410, 60), "Attendre", bouton)) { Fermer(); return true; }
+                if (GUI.Button(new Rect(550, 720, 410, 60), "Clore sans seconde plainte", bouton) && Intrigues.CloreSansSecondePersonne(etat, profils, jour, d.Id)) { Fermer(); return true; }
+                return false;
+            }
+            IncidentIntrigue parle = d.Etape == EtapeIntrigue.SecondePlainte ? Incident(etat, d.IncidentSecond) :
+                d.Etape == EtapeIntrigue.Avertissement && !String.IsNullOrEmpty(d.IncidentAvertissement) ? Incident(etat, d.IncidentAvertissement) : initial;
             if (initial == null || parle == null) { Fermer(); return true; }
-            string locutrice = d.Etape == EtapeIntrigue.Avertissement ? initial.Temoin : parle.Personne;
+            IncidentIntrigue second = Incident(etat, d.IncidentSecond);
+            string locutrice = (d.Etape == EtapeIntrigue.Avertissement || d.Etape == EtapeIntrigue.Alliee) ? initial.Temoin :
+                d.Etape == EtapeIntrigue.Revelation && second != null ? second.Personne : parle.Personne;
             ProfilJeu profil = Profil(profils, locutrice);
             ContexteIncident contexte = Intrigues.LirePour(etat, profils, jour, parle.Id, locutrice);
             if (profil == null || contexte == null) { Fermer(); return true; }
@@ -153,8 +177,13 @@ namespace VenusMod
                 if (enCours) replique = "Elle cherche ses mots…";
                 else if (d.Etape == EtapeIntrigue.RetourClient)
                     replique = "Patron, " + contexte.ClientNom + " veut revenir au club. Après ce que je t'ai dit, qu'est-ce que tu comptes faire ?";
+                else if (d.Etape == EtapeIntrigue.Revelation)
+                    replique = "Elle m'a parlé de sa plainte contre " + contexte.ClientNom + ". Tu étais au courant et tu l'as laissé revenir ?" + (contexte.ConnaitPaiement ? " Elle m'a aussi parlé de l'argent qu'il t'a donné." : "");
+                else if (d.Etape == EtapeIntrigue.Alliee)
+                    replique = "J'ai écouté les deux filles. Elles ont besoin de soutien, pas qu'on les réduise au silence. Tu comptes encore m'aider si je reste à leurs côtés ?";
                 else if (d.Etape == EtapeIntrigue.Confrontation)
-                    replique = "Patron, je veux revenir sur ce que je t'ai raconté au sujet de " + contexte.ClientNom + ". Tu connaissais ma plainte : explique-moi tes choix.";
+                    replique = d.ChoixAlliee == ChoixIntrigue.Diviser ? "On a comparé nos histoires. Ma collègue refuse maintenant de nous soutenir : qu'est-ce que tu lui as dit ?" :
+                        "On a comparé nos histoires à propos de " + contexte.ClientNom + ". Tu savais déjà ce que je t'avais raconté : explique-nous tes choix.";
                 else replique = Intrigues.TexteSecours(contexte, locutrice);
             }
             GUI.Label(new Rect(105, 605, 1330, 80), replique ?? "Conversation indisponible.", texte);
@@ -199,7 +228,7 @@ namespace VenusMod
                 {
                     string message = messageJoueur.Trim(); messageJoueur = "";
                     fiche.AjouterSouvenir(jour, "joueur", message);
-                    Lancer(etat, profils, profil, fiche, jour, parle.Id, message);
+                    Lancer(etat, profils, profil, fiche, jour, parle.Id, message, d);
                 }
             }
             finally { GUI.enabled = ancienActif; }
@@ -213,6 +242,16 @@ namespace VenusMod
             {
                 choix = new[] { ChoixIntrigue.InterdireRetour, ChoixIntrigue.AccepterRetour, ChoixIntrigue.ProtegerContrePaiement };
                 libelles = new[] { "Lui interdire le club", "Le laisser revenir", "Le protéger contre paiement" };
+            }
+            else if (d.Etape == EtapeIntrigue.Revelation)
+            {
+                choix = new[] { ChoixIntrigue.Ecouter, ChoixIntrigue.Diviser };
+                libelles = new[] { "Reconnaître que je savais", "L'accuser de mentir" };
+            }
+            else if (d.Etape == EtapeIntrigue.Alliee)
+            {
+                choix = new[] { ChoixIntrigue.Ecouter, ChoixIntrigue.Diviser };
+                libelles = new[] { "Respecter son soutien aux filles", "Menacer de lui retirer mon aide" };
             }
             else if (d.Etape == EtapeIntrigue.Confrontation)
             {

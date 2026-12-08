@@ -1,6 +1,6 @@
 # Idées de décisions plus sombres — à étudier
 
-Ces idées ont été proposées pendant la conception ; elles ne sont **pas implémentées**. Leur faisabilité, les effets sur le jeu et les sauvegardes restent à examiner. Les personnages concernés sont des adultes. Le patron n'est jamais le père de l'enfant. Les filles gardent leurs personnalités et leur mémoire ; elles peuvent refuser, protester, négocier ou garder rancune.
+Ces idées ont été proposées pendant la conception. La chaîne du client dangereux est partiellement implémentée ; les cinq premières idées et les autres pistes n'ont pas toutes de scénarios jouables dédiés. Leur faisabilité, les effets sur le jeu et les sauvegardes restent à examiner. Les personnages concernés sont des adultes. Le patron n'est jamais le père de l'enfant. Les filles gardent leurs personnalités et leur mémoire ; elles peuvent refuser, protester, négocier ou garder rancune.
 
 ## Cinq idées retenues par le joueur
 
@@ -34,22 +34,22 @@ Ce sont uniquement des propositions narratives fictives, sans réalisation ni te
 
 ## Retour de bâton — idée retenue par le joueur
 
-Les filles comparent leurs souvenirs, confrontent les mensonges du patron et se font une opinion selon leurs expériences individuelles. Le joueur peut tenter de réparer, les dresser les unes contre les autres ou persister. Cette idée reste à concevoir et n'est pas implémentée ; la mémoire croisée n'existe pas encore.
+Les filles comparent leurs souvenirs, confrontent les mensonges du patron et se font une opinion selon leurs expériences individuelles. Le joueur peut tenter de réparer, les dresser les unes contre les autres ou persister. Une confrontation avec transmission explicite de connaissances est codée, mais n'est pas validée en jeu.
 
 ## Couvrir une agression — idée retenue par le joueur
 
-Une employée adulte accuse un client important d'une agression. Le patron peut la soutenir ou étouffer l'affaire pour protéger les revenus du club et faire pression sur les témoins. Cette idée reste à concevoir : les faits et les conséquences ne sont ni implémentés ni validés en jeu.
+Une employée adulte accuse un client important d'une agression. Le patron peut la soutenir ou étouffer l'affaire pour protéger les revenus du club et faire pression sur les témoins. Une plainte fictive et des choix sont codés ; leur fonctionnement n'est pas validé en jeu.
 
 ## Couvrir plusieurs faits — idée retenue par le joueur
 
-Le patron apprend qu'un même client important a déjà agressé plusieurs employées adultes. Il peut l'écarter ou continuer à l'accueillir pour préserver les revenus, malgré leurs avertissements. Les témoignages et les décisions passées pourraient alimenter le retour de bâton. Ce scénario est une idée non implémentée et non validée en jeu.
+Le patron apprend qu'un même client important a déjà agressé plusieurs employées adultes. Il peut l'écarter ou continuer à l'accueillir pour préserver les revenus, malgré leurs avertissements. Les témoignages et les décisions passées pourraient alimenter le retour de bâton. Une seconde plainte liée au même client fictif est codée, sans validation en jeu.
 
 ## Retour du client dangereux et vérité découverte — idées retenues par le joueur
 
 - **Laisser revenir le client en connaissance de cause** : une employée adulte le reconnaît et refuse de le rencontrer. Le patron peut l'écarter ou cacher son retour pour conserver ce client, au détriment de sa sécurité.
 - **La victime apprend la vérité** : une fille découvre que le patron connaissait le danger avant l'incident. Il peut avouer, continuer à mentir ou tenter de persuader les autres qu'elle invente l'histoire.
 
-Ces pistes sont uniquement narratives pour l'instant ; les personnages gardent leur autonomie et leur mémoire. Elles ne sont pas implémentées ni validées en jeu.
+Une branche narrative de retour et de révélation est codée, sans validation en jeu ; le client fictif n'est pas un client natif identifié.
 
 ## Quatre pistes supplémentaires retenues par le joueur
 
@@ -58,4 +58,4 @@ Ces pistes sont uniquement narratives pour l'instant ; les personnages gardent l
 - **L'alliée retournée** : une fille adulte aide sa collègue ; le patron menace de lui retirer une aide essentielle. Sa collègue peut croire qu'elle l'a abandonnée volontairement.
 - **La deuxième victime** : après une première plainte étouffée, le patron laisse le client revenir ; une autre fille adulte l'accuse à son tour et le premier témoignage ignoré revient dans l'histoire.
 
-Ces scénarios sont retenus comme idées, pas encore implémentés. Leurs liens, conséquences, mémoire croisée et conditions de déclenchement restent à concevoir.
+Une première chaîne est codée : avertissement préalable, paiement confirmé, deuxième plainte, révélation, alliée si trois adultes sont disponibles, et confrontation. L'aide menacée n'est pas une mécanique financière concrète. Aucun de ces éléments n'est validé en jeu.

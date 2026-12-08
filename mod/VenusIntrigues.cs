@@ -34,6 +34,8 @@ namespace VenusMod
         public string Personne;
         public string IncidentId;
         public bool ConnaitDecision;
+        [OptionalField] public bool ConnaitRetour;
+        [OptionalField] public bool ConnaitPaiement;
     }
     public sealed class ContexteIncident
     {
@@ -41,18 +43,21 @@ namespace VenusMod
         public int Jour;
         public NaturePlainte Nature;
         public DecisionPlainte DecisionConnue;
+        public bool ConnaitRetour, ConnaitPaiement;
     }
 
-    public enum EtapeIntrigue { Plainte = 1, RetourClient = 2, SecondePlainte = 3, Confrontation = 4, Terminee = 5, Avertissement = 6 }
+    public enum EtapeIntrigue { Plainte = 1, RetourClient = 2, SecondePlainte = 3, Confrontation = 4, Terminee = 5, Avertissement = 6, Revelation = 7, Alliee = 8 }
     public enum ChoixIntrigue { Soutenir = 1, Ignorer = 2, Couvrir = 3, InterdireRetour = 4, AccepterRetour = 5, ProtegerContrePaiement = 6, Ecouter = 7, Diviser = 8 }
     [Serializable]
     public sealed class DossierIntrigue
     {
         public string Id, IncidentInitial, IncidentSecond;
+        [OptionalField] public string IncidentAvertissement;
         public int JourProchain, DernierChoixJour;
         public EtapeIntrigue Etape;
         public ChoixIntrigue ChoixInitial, ChoixRetour, ChoixSecond, ChoixFinal;
         [OptionalField] public ChoixIntrigue ChoixAvertissement;
+        [OptionalField] public ChoixIntrigue ChoixRevelation, ChoixAlliee;
         [OptionalField] public bool SceneDejaOuverte;
         [OptionalField] public bool PropositionIAAppliquee;
         [OptionalField] public int PaiementProtection;
@@ -158,6 +163,8 @@ namespace VenusMod
             if (s == null) return false;
             if (d == null) { d = new SavoirIntrigue { Personne = destinataire, IncidentId = incidentId }; etat.SavoirsIntrigues.Add(d); }
             d.ConnaitDecision = d.ConnaitDecision || s.ConnaitDecision;
+            d.ConnaitRetour = d.ConnaitRetour || s.ConnaitRetour;
+            d.ConnaitPaiement = d.ConnaitPaiement || s.ConnaitPaiement;
             return true;
         }
         public static ContexteIncident LirePour(EtatPartie etat, IList<ProfilJeu> profils, int jour, string incidentId, string personne)
@@ -173,7 +180,7 @@ namespace VenusMod
                 { if (savoir != null) return null; savoir = s; }
             if (savoir == null) return null;
             return new ContexteIncident { IncidentId = i.Id, ClientNom = c.Nom, ClientTrait = c.Trait, Personne = i.Personne,
-                Jour = i.Jour, Nature = i.Nature, DetailPlainte = i.DetailPlainte, DecisionConnue = savoir.ConnaitDecision ? i.Decision : DecisionPlainte.Aucune };
+                Jour = i.Jour, Nature = i.Nature, DetailPlainte = i.DetailPlainte, DecisionConnue = savoir.ConnaitDecision ? i.Decision : DecisionPlainte.Aucune, ConnaitRetour = savoir.ConnaitRetour, ConnaitPaiement = savoir.ConnaitPaiement };
         }
         // Le moteur est séparé du cycle Unity : seul un appelant ayant vérifié la fin
         // d'une soirée peut créer un dossier. Aucune mutation du jeu natif ici.
@@ -201,7 +208,7 @@ namespace VenusMod
         {
             if (!EtatValide(etat, jour) || etat.DossiersIntrigues == null) return null;
             foreach (DossierIntrigue d in etat.DossiersIntrigues)
-                if (d != null && d.JourProchain <= jour && (d.Etape == EtapeIntrigue.Plainte || d.Etape == EtapeIntrigue.RetourClient || d.Etape == EtapeIntrigue.SecondePlainte || d.Etape == EtapeIntrigue.Confrontation || d.Etape == EtapeIntrigue.Avertissement) && Dossier(etat, d.Id) == d) return d;
+                if (d != null && d.JourProchain <= jour && (d.Etape == EtapeIntrigue.Plainte || d.Etape == EtapeIntrigue.RetourClient || d.Etape == EtapeIntrigue.SecondePlainte || d.Etape == EtapeIntrigue.Confrontation || d.Etape == EtapeIntrigue.Avertissement || d.Etape == EtapeIntrigue.Revelation || d.Etape == EtapeIntrigue.Alliee) && Dossier(etat, d.Id) == d) return d;
             return null;
         }
         // La témoin rapporte un avertissement avant l'entretien avec la personne concernée.
@@ -212,8 +219,37 @@ namespace VenusMod
             DossierIntrigue d = Dossier(etat, dossierId);
             IncidentIntrigue initial = d == null ? null : Incident(etat, d.IncidentInitial);
             if (d == null || d.Etape != EtapeIntrigue.Plainte || d.SceneDejaOuverte || initial == null || String.IsNullOrEmpty(initial.Temoin) ||
-                Intrigues.LirePour(etat, profils, jour, initial.Id, initial.Temoin) == null) return false;
-            d.Etape = EtapeIntrigue.Avertissement; return true;
+                jour >= Int32.MaxValue - 1 || Intrigues.LirePour(etat, profils, jour, initial.Id, initial.Temoin) == null) return false;
+            string avertissement = Signaler(etat, profils, jour, initial.ClientId, initial.Temoin, null, NaturePlainte.Menaces);
+            if (avertissement == null) return false;
+            // L'incident initial est une éventualité pour le lendemain, pas une connaissance de la témoin aujourd'hui.
+            etat.SavoirsIntrigues.RemoveAll(s => s != null && s.IncidentId == initial.Id && String.Equals(s.Personne, initial.Temoin, StringComparison.OrdinalIgnoreCase));
+            initial.Jour = jour + 1;
+            d.IncidentAvertissement = avertissement; d.Etape = EtapeIntrigue.Avertissement; return true;
+        }
+        // Les détails transmis à l'IA reflètent uniquement les savoirs de la locutrice.
+        public static string ContexteScene(EtatPartie etat, IList<ProfilJeu> profils, int jour, DossierIntrigue dossier, string personne)
+        {
+            if (!EtatValide(etat, jour) || dossier == null || Dossier(etat, dossier.Id) != dossier) return null;
+            ContexteIncident premier = LirePour(etat, profils, jour, dossier.IncidentInitial, personne);
+            if (premier == null) return null;
+            var texte = new System.Text.StringBuilder();
+            if (premier.ConnaitRetour) texte.Append("La locutrice sait que le patron a laissé revenir le client. ");
+            if (premier.ConnaitPaiement) texte.Append("La locutrice sait que le patron a accepté un paiement pour protéger le client. ");
+            ContexteIncident second = LirePour(etat, profils, jour, dossier.IncidentSecond, personne);
+            if (second != null)
+            {
+                texte.Append("La locutrice connaît aussi cette autre plainte : ").Append(DescriptionNature(second.Nature)).Append(" ");
+                if (second.DecisionConnue == DecisionPlainte.Soutenir) texte.Append("Le patron a soutenu la deuxième personne. ");
+                if (second.DecisionConnue == DecisionPlainte.Ignorer) texte.Append("Le patron a ignoré la deuxième plainte. ");
+                if (second.DecisionConnue == DecisionPlainte.Etouffer) texte.Append("Le patron a étouffé la deuxième plainte. ");
+            }
+            if (dossier.Etape == EtapeIntrigue.Revelation && second != null && String.Equals(second.Personne, personne, StringComparison.OrdinalIgnoreCase))
+                texte.Append("La locutrice est la seconde personne qui rapporte une plainte, et vient d'apprendre les faits précédents. ");
+            if (dossier.Etape == EtapeIntrigue.Alliee && second != null) texte.Append("La locutrice souhaite soutenir ses collègues. ");
+            if (dossier.Etape == EtapeIntrigue.Confrontation && second != null && dossier.ChoixAlliee == ChoixIntrigue.Diviser)
+                texte.Append("Une collègue a cessé de les soutenir. La locutrice ne connaît pas nécessairement la raison. ");
+            return texte.ToString();
         }
         private static bool TextePropositionValide(string texte, int max)
         {
@@ -245,6 +281,73 @@ namespace VenusMod
             if (etat.SavoirsIntrigues != null) foreach (SavoirIntrigue s in etat.SavoirsIntrigues)
                 if (s != null && s.IncidentId == incident && String.Equals(s.Personne, personne, StringComparison.OrdinalIgnoreCase)) n++;
             return n;
+        }
+        private static SavoirIntrigue SavoirUnique(EtatPartie etat, string incident, string personne)
+        {
+            SavoirIntrigue trouve = null;
+            if (etat == null || etat.SavoirsIntrigues == null) return null;
+            foreach (SavoirIntrigue s in etat.SavoirsIntrigues)
+                if (s != null && s.IncidentId == incident && String.Equals(s.Personne, personne, StringComparison.OrdinalIgnoreCase))
+                { if (trouve != null) return null; trouve = s; }
+            return trouve;
+        }
+        // Une conversation explicite transmet les faits connus avant la scène de révélation.
+        public static bool PreparerRevelation(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId)
+        {
+            if (!EtatValide(etat, jour)) return false;
+            DossierIntrigue d = Dossier(etat, dossierId);
+            IncidentIntrigue initial = d == null ? null : Incident(etat, d.IncidentInitial);
+            IncidentIntrigue second = d == null ? null : Incident(etat, d.IncidentSecond);
+            if (d == null || d.Etape != EtapeIntrigue.Revelation || jour < d.JourProchain || initial == null || second == null ||
+                NombreSavoirs(etat, initial.Id, second.Personne) > 1 || LirePour(etat, profils, jour, initial.Id, initial.Personne) == null ||
+                LirePour(etat, profils, jour, second.Id, second.Personne) == null) return false;
+            return Transmettre(etat, profils, jour, initial.Id, initial.Personne, second.Personne);
+        }
+        public static bool PreparerAlliee(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId)
+        {
+            if (!EtatValide(etat, jour)) return false;
+            DossierIntrigue d = Dossier(etat, dossierId);
+            IncidentIntrigue initial = d == null ? null : Incident(etat, d.IncidentInitial);
+            IncidentIntrigue second = d == null ? null : Incident(etat, d.IncidentSecond);
+            if (d == null || d.Etape != EtapeIntrigue.Alliee || jour < d.JourProchain || initial == null || second == null ||
+                !PersonneValide(etat, profils, initial.Temoin) || String.Equals(initial.Temoin, initial.Personne, StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(initial.Temoin, second.Personne, StringComparison.OrdinalIgnoreCase) ||
+                LirePour(etat, profils, jour, initial.Id, initial.Personne) == null || LirePour(etat, profils, jour, second.Id, second.Personne) == null ||
+                NombreSavoirs(etat, initial.Id, initial.Temoin) > 1 || NombreSavoirs(etat, second.Id, initial.Temoin) > 1) return false;
+            return Transmettre(etat, profils, jour, initial.Id, initial.Personne, initial.Temoin) &&
+                Transmettre(etat, profils, jour, second.Id, second.Personne, initial.Temoin);
+        }
+        // Si la témoin n'est plus disponible, ne pas bloquer toute la file pour toujours.
+        public static bool PasserAllieeAbsente(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId)
+        {
+            if (!EtatValide(etat, jour)) return false;
+            DossierIntrigue d = Dossier(etat, dossierId);
+            IncidentIntrigue initial = d == null ? null : Incident(etat, d.IncidentInitial);
+            if (d == null || initial == null || d.Etape != EtapeIntrigue.Alliee || jour < d.JourProchain || PersonneValide(etat, profils, initial.Temoin)) return false;
+            d.Etape = EtapeIntrigue.Confrontation; return true;
+        }
+        // Sans seconde adulte admissible, ne jamais inventer une seconde victime.
+        public static bool CloreSansSecondePersonne(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId)
+        {
+            if (!EtatValide(etat, jour) || profils == null) return false;
+            DossierIntrigue d = Dossier(etat, dossierId);
+            IncidentIntrigue initial = d == null ? null : Incident(etat, d.IncidentInitial);
+            if (d == null || initial == null || d.Etape != EtapeIntrigue.SecondePlainte || jour < d.JourProchain || !String.IsNullOrEmpty(d.IncidentSecond)) return false;
+            foreach (ProfilJeu p in profils)
+                if (p != null && !String.Equals(p.Dossier, initial.Personne, StringComparison.OrdinalIgnoreCase) && PersonneValide(etat, profils, p.Dossier)) return false;
+            d.Etape = EtapeIntrigue.Terminee; return true;
+        }
+        public static bool PreparerConfrontation(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId)
+        {
+            if (!EtatValide(etat, jour)) return false;
+            DossierIntrigue d = Dossier(etat, dossierId);
+            IncidentIntrigue initial = d == null ? null : Incident(etat, d.IncidentInitial);
+            IncidentIntrigue second = d == null ? null : Incident(etat, d.IncidentSecond);
+            if (d == null || d.Etape != EtapeIntrigue.Confrontation || jour < d.JourProchain || initial == null || second == null ||
+                LirePour(etat, profils, jour, initial.Id, initial.Personne) == null || LirePour(etat, profils, jour, second.Id, second.Personne) == null ||
+                NombreSavoirs(etat, initial.Id, second.Personne) > 1 || NombreSavoirs(etat, second.Id, initial.Personne) > 1) return false;
+            return Transmettre(etat, profils, jour, initial.Id, initial.Personne, second.Personne) &&
+                Transmettre(etat, profils, jour, second.Id, second.Personne, initial.Personne);
         }
         // Prépare la seconde plainte avant son affichage, pas au moment du choix.
         // L'appelant doit être au lendemain du retour autorisé et choisir une adulte distincte.
@@ -291,10 +394,19 @@ namespace VenusMod
             if (initial == null || Client(etat, initial.ClientId) == null || !PersonneValide(etat, profils, initial.Personne)) return false;
             if (d.Etape == EtapeIntrigue.Avertissement)
             {
+                string avertissement = String.IsNullOrEmpty(d.IncidentAvertissement) ? initial.Id : d.IncidentAvertissement; // anciens dossiers
                 if ((choix != ChoixIntrigue.Ecouter && choix != ChoixIntrigue.Ignorer) || String.IsNullOrEmpty(initial.Temoin) ||
                     !String.Equals(initial.Temoin, secondePersonne, StringComparison.OrdinalIgnoreCase) ||
-                    LirePour(etat, profils, jour, initial.Id, initial.Temoin) == null) return false;
-                d.ChoixAvertissement = choix; d.Etape = EtapeIntrigue.Plainte;
+                    LirePour(etat, profils, jour, avertissement, initial.Temoin) == null) return false;
+                d.ChoixAvertissement = choix;
+                if (choix == ChoixIntrigue.Ecouter && !String.IsNullOrEmpty(d.IncidentAvertissement))
+                {
+                    // La prévention réussit : ne pas conserver une victime ou une agression jamais survenue.
+                    etat.IncidentsIntrigues.Remove(initial);
+                    etat.SavoirsIntrigues.RemoveAll(s => s != null && s.IncidentId == initial.Id);
+                    d.Etape = EtapeIntrigue.Terminee;
+                }
+                else d.Etape = EtapeIntrigue.Plainte;
             }
             else if (d.Etape == EtapeIntrigue.Plainte)
             {
@@ -305,6 +417,10 @@ namespace VenusMod
             else if (d.Etape == EtapeIntrigue.RetourClient)
             {
                 if (choix != ChoixIntrigue.InterdireRetour && choix != ChoixIntrigue.AccepterRetour && choix != ChoixIntrigue.ProtegerContrePaiement) return false;
+                SavoirIntrigue savoir = SavoirUnique(etat, initial.Id, initial.Personne);
+                if (savoir == null) return false;
+                savoir.ConnaitRetour = choix != ChoixIntrigue.InterdireRetour;
+                savoir.ConnaitPaiement = choix == ChoixIntrigue.ProtegerContrePaiement;
                 d.ChoixRetour = choix; d.Etape = choix == ChoixIntrigue.InterdireRetour ? EtapeIntrigue.Terminee : EtapeIntrigue.SecondePlainte;
             }
             else if (d.Etape == EtapeIntrigue.SecondePlainte)
@@ -316,7 +432,26 @@ namespace VenusMod
                     String.Equals(initial.Personne, second.Personne, StringComparison.OrdinalIgnoreCase) || !PersonneValide(etat, profils, second.Personne)) return false;
                 DecisionPlainte decision = choix == ChoixIntrigue.Soutenir ? DecisionPlainte.Soutenir : choix == ChoixIntrigue.Ignorer ? DecisionPlainte.Ignorer : DecisionPlainte.Etouffer;
                 if (!Decider(etat, profils, jour, second.Id, decision)) return false;
-                d.ChoixSecond = choix; d.Etape = EtapeIntrigue.Confrontation;
+                d.ChoixSecond = choix; d.Etape = EtapeIntrigue.Revelation;
+            }
+            else if (d.Etape == EtapeIntrigue.Revelation)
+            {
+                IncidentIntrigue second = Incident(etat, d.IncidentSecond);
+                if (second == null || (choix != ChoixIntrigue.Ecouter && choix != ChoixIntrigue.Diviser) ||
+                    !String.Equals(second.Personne, secondePersonne, StringComparison.OrdinalIgnoreCase) ||
+                    LirePour(etat, profils, jour, initial.Id, second.Personne) == null) return false;
+                d.ChoixRevelation = choix;
+                bool alliee = !String.IsNullOrEmpty(initial.Temoin) && !String.Equals(initial.Temoin, second.Personne, StringComparison.OrdinalIgnoreCase) &&
+                    PersonneValide(etat, profils, initial.Temoin);
+                d.Etape = alliee ? EtapeIntrigue.Alliee : EtapeIntrigue.Confrontation;
+            }
+            else if (d.Etape == EtapeIntrigue.Alliee)
+            {
+                IncidentIntrigue second = Incident(etat, d.IncidentSecond);
+                if (second == null || (choix != ChoixIntrigue.Ecouter && choix != ChoixIntrigue.Diviser) ||
+                    !String.Equals(initial.Temoin, secondePersonne, StringComparison.OrdinalIgnoreCase) ||
+                    LirePour(etat, profils, jour, initial.Id, initial.Temoin) == null || LirePour(etat, profils, jour, second.Id, initial.Temoin) == null) return false;
+                d.ChoixAlliee = choix; d.Etape = EtapeIntrigue.Confrontation;
             }
             else if (d.Etape == EtapeIntrigue.Confrontation)
             {

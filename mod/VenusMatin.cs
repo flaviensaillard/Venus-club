@@ -9,6 +9,13 @@ namespace VenusMod
         private static readonly string[] Noms = { "Marc Delcourt", "Victor Renaud", "Pascal Vernet", "Damien Valette", "Laurent Mercier", "Rémi Duvallon" };
         private static readonly string[] Traits = { "habitué arrogant et sûr de son influence", "client discret qui menace quand il perd le contrôle", "généreux en public et brutal dans ses paroles", "client influent persuadé que tout s'achète" };
 
+        // Le code conservé est jour de soirée + 1, égal au jour du matin suivant.
+        public static bool EstMatinApresSoiree(EtatPartie etat, int jour)
+        {
+            return etat != null && etat.Actif && jour > 0 && etat.DerniereSoireeIntrigueCode == jour &&
+                (etat.DernierJour < 0 || jour >= etat.DernierJour);
+        }
+
         // Un appel ne représente qu'une fermeture de cabine effectivement observée.
         // Les histoires sont inventées par le mod : elles ne décrivent pas l'interaction native.
         // Un seul dossier inachevé à la fois ; jamais de rattrapage des nuits non observées.

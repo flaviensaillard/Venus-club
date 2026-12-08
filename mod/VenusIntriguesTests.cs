@@ -42,10 +42,15 @@ public static class VenusIntriguesTests
         V(Intrigues.PreparerSecondePlainte(histoire, profils, 6, dossier, "c") && !Intrigues.PreparerSecondePlainte(histoire, profils, 6, dossier, "b"), "seconde plainte préparée une seule fois avant choix");
         V(Intrigues.Choisir(histoire, profils, 6, dossier, ChoixIntrigue.Ignorer, "c"), "seconde plainte");
         var suivi = histoire.DossiersIntrigues[0];
-        V(Intrigues.LirePour(histoire, profils, 6, suivi.IncidentInitial, "c") == null, "pas de mémoire croisée avant échange");
-        V(Intrigues.Choisir(histoire, profils, 7, dossier, ChoixIntrigue.Diviser, null), "confrontation et choix de division");
-        V(suivi.Etape == EtapeIntrigue.Terminee && Intrigues.LirePour(histoire, profils, 7, suivi.IncidentInitial, "c").DecisionConnue == DecisionPlainte.Etouffer && Intrigues.LirePour(histoire, profils, 7, suivi.IncidentSecond, "a") != null, "révélation et mémoire croisée");
-        V(!Intrigues.Choisir(histoire, profils, 8, dossier, ChoixIntrigue.Ecouter, null), "dossier terminé non rejoué");
+        V(Intrigues.LirePour(histoire, profils, 6, suivi.IncidentInitial, "c") == null && Intrigues.ContexteScene(histoire, profils, 6, suivi, "b").IndexOf("paiement") < 0, "pas de mémoire croisée ni de paiement avant échange");
+        V(Intrigues.PreparerRevelation(histoire, profils, 7, dossier), "transmission à la deuxième victime");
+        V(Intrigues.LirePour(histoire, profils, 7, suivi.IncidentInitial, "c").ConnaitPaiement && Intrigues.ContexteScene(histoire, profils, 7, suivi, "c").Contains("paiement"), "connaissance du paiement transmise à la victime");
+        V(Intrigues.Choisir(histoire, profils, 7, dossier, ChoixIntrigue.Ecouter, "c") && suivi.Etape == EtapeIntrigue.Alliee, "victime découvre que le patron savait");
+        V(Intrigues.PreparerAlliee(histoire, profils, 8, dossier) && Intrigues.ContexteScene(histoire, profils, 8, suivi, "b").Contains("autre plainte"), "transmission des deux affaires à l'alliée");
+        V(Intrigues.Choisir(histoire, profils, 8, dossier, ChoixIntrigue.Diviser, "b") && suivi.ChoixAlliee == ChoixIntrigue.Diviser, "alliée retournée");
+        V(Intrigues.PreparerConfrontation(histoire, profils, 9, dossier) && Intrigues.Choisir(histoire, profils, 9, dossier, ChoixIntrigue.Diviser, "a"), "confrontation et choix de division");
+        V(suivi.Etape == EtapeIntrigue.Terminee && Intrigues.LirePour(histoire, profils, 9, suivi.IncidentInitial, "c").DecisionConnue == DecisionPlainte.Etouffer && Intrigues.LirePour(histoire, profils, 9, suivi.IncidentSecond, "a") != null, "révélation et mémoire croisée");
+        V(!Intrigues.Choisir(histoire, profils, 10, dossier, ChoixIntrigue.Ecouter, null), "dossier terminé non rejoué");
         var propositionEtat = new EtatPartie { Actif = true }; propositionEtat.Personnages.Add(Fiche("a"));
         string pId = Intrigues.OuvrirDossier(propositionEtat, profils, 3, "nom secours", "trait secours", "a", null, NaturePlainte.Menaces);
         var invalide = new PropositionClient { Nom = "Nom\ncommande", Trait = "trait", Detail = "plainte fictive", Nature = 2 };
@@ -66,7 +71,7 @@ public static class VenusIntriguesTests
             string save = Path.Combine(dir, "save"); File.WriteAllText(save, "jeu"); var stock = new Stockage(Path.Combine(dir, "mod")); stock.Enregistrer("save", save, etat);
             stock.Enregistrer("histoire", save, histoire);
             var histoireRelue = stock.Charger("histoire", save);
-            V(histoireRelue.DossiersIntrigues[0].Etape == EtapeIntrigue.Terminee && histoireRelue.DossiersIntrigues[0].ChoixRetour == ChoixIntrigue.ProtegerContrePaiement && histoireRelue.DossiersIntrigues[0].PaiementProtection == 500 && Intrigues.LirePour(histoireRelue, profils, 7, suivi.IncidentInitial, "c").DecisionConnue == DecisionPlainte.Etouffer, "étapes et choix conservés après rechargement");
+            V(histoireRelue.DossiersIntrigues[0].Etape == EtapeIntrigue.Terminee && histoireRelue.DossiersIntrigues[0].ChoixRetour == ChoixIntrigue.ProtegerContrePaiement && histoireRelue.DossiersIntrigues[0].PaiementProtection == 500 && Intrigues.LirePour(histoireRelue, profils, 9, suivi.IncidentInitial, "c").DecisionConnue == DecisionPlainte.Etouffer, "étapes et choix conservés après rechargement");
             var lu = stock.Charger("save", save); var contexte = Intrigues.LirePour(lu, profils, 2, incident, "c");
             V(contexte != null && contexte.ClientNom == "Client fictif" && contexte.DecisionConnue == DecisionPlainte.Etouffer && lu.IncidentsIntrigues[0].Narration == "Texte fictif.", "persistance et identité du client");
             var autre = new EtatPartie { Actif = true }; autre.Personnages.Add(Fiche("a")); stock.Enregistrer("autre", save, autre);

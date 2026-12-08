@@ -33,6 +33,9 @@ public static class VenusOllamaIntriguesTests
         ia.GenererIncidentAvecEvaluation(e, profils, a, fa, 2, incident, "Je te soutiens.", (texte, eval) => { reponseLibre = texte; evaluation = eval; fini.Set(); });
         V(fini.WaitOne(20000), "délai de la saisie libre");
         V(args.Length > 0 && args[0] == "offline" ? reponseLibre == null && evaluation == 0 : reponseLibre == "Réponse simulée." && evaluation == 1, "classement séparé et secours neutre");
+        string reponseContexte = null; var contexteFini = new ManualResetEvent(false);
+        ia.GenererIncidentAvecEvaluation(e, profils, a, fa, 2, incident, null, "fait supplémentaire vérifié", (texte, eval) => { reponseContexte = texte; contexteFini.Set(); });
+        V(contexteFini.WaitOne(20000) && (args.Length > 0 && args[0] == "offline" ? reponseContexte == null : reponseContexte == "Réponse simulée."), "contexte narratif transmis");
         PropositionClient proposition = null; var clientFini = new ManualResetEvent(false);
         ia.ProposerClient(p => { proposition = p; clientFini.Set(); });
         V(clientFini.WaitOne(20000), "délai de génération du client");

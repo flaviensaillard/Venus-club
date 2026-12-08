@@ -41,6 +41,14 @@ Lancer le jeu avec Proton Experimental, charger une copie de partie, vérifier q
 
 Ollama doit tourner localement pour les réponses générées ; sinon le texte de secours est utilisé. Les noms, messages et extraits de mémoire sont transmis au serveur Ollama local ; les sauvegardes du mod ne sont pas synchronisées atomiquement avec celles du jeu.
 
+## Intrigues de clients fictifs — chantier encore incomplet
+
+Une première chaîne expérimentale est raccordée : après une fermeture de cabine observée et le rapport, une notification peut mener au bureau. Une première intrigue est préparée dès qu'une fiche admissible existe ; les suivantes ne sont pas garanties chaque soir. La branche peut comprendre avertissement, plainte, retour du client, seconde plainte, révélation et confrontation. L'alliée nécessite une troisième adulte admissible. Si personne n'est disponible pour une seconde plainte, on peut attendre ou clore sans inventer de victime.
+
+Le client est inventé par le mod ; aucune agression n'est détectée dans les interactions du jeu. Ollama peut proposer les éléments du récit et des répliques ; en cas d'échec, des secours sont disponibles. Le modèle peut inventer ou contredire des faits dans sa prose. Accepter de protéger le client demande une confirmation de **500 $** et modifie expérimentalement l'argent natif. En cas de résultat incertain, ne sauvegardez pas ; rechargez une copie cohérente. Les sauvegardes du jeu et du mod ne sont pas atomiques ; sauvegardez après un choix sur le slot chargé, pas seulement dans l'autosave.
+
+**Ne lancez pas encore la batterie de test** : les autres intrigues promises ne sont pas toutes construites. Les crochets, l'interface et l'économie de cette chaîne n'ont pas été validés dans le jeu.
+
 ## Modèle et limites importantes
 
 Pour utiliser un modèle précis plutôt que le premier disponible, inscrivez son nom exact (`ollama list`) sur une ligne dans `BepInEx/config/VenusClubIA/modele.txt`, dans le dossier du jeu. Le fichier et les autres consignes sont conservés lors des mises à jour. Si le modèle choisi est absent, le mod utilise les textes de secours, sans sélectionner silencieusement un autre modèle. Ollama doit être démarré sur le même PC.
