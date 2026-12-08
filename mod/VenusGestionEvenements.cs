@@ -179,7 +179,7 @@ namespace VenusMod
         // Les montants non prélevés sont historiques, sans rattrapage automatique.
         public static ResultatFraisCreche Prelever(EtatPartie etat, BonusRevenusJeu economie, int jour)
         {
-            if (etat == null || economie == null || !etat.Actif || !etat.FraisReelsCrecheActifs || jour < 0 || jour == Int32.MaxValue ||
+            if (etat == null || economie == null || !etat.Actif || !etat.FraisCrecheAutorises || jour < 0 || jour == Int32.MaxValue ||
                 (etat.DernierJour >= 0 && jour < etat.DernierJour))
                 return ResultatFraisCreche.NonApplicable;
             int code = jour + 1;

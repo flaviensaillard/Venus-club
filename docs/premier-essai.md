@@ -50,3 +50,7 @@ Le repos après naissance tente d'empêcher l'affectation en cabine pendant la c
 ## Logos
 
 L'installateur copie les cinq logos validés. Le suivi affiche les pictogrammes de grossesse et de lactation ; la crèche affiche les comptes de naissances détaillées connues avec les pictogrammes fille, garçon et grossesse gémellaire. Les données anciennes peuvent ne pas préciser le sexe ; ces chiffres ne représentent pas la répartition actuelle des enfants en crèche. Si un logo manque ou ne peut être chargé, son compte est affiché en texte et le journal le signale. Le rendu réel reste à vérifier pendant l'essai.
+
+## Frais de crèche
+
+Les frais réels demandent une activation puis une confirmation dans l'onglet Crèche. Le forfait choisi est de 50 $ par enfant présent en crèche et par jour de jeu consécutif observé. Les événements n'ajoutent pas de frais séparés ; leurs effets d'ambiance restent propres au mod. L'activation ne rattrape pas la journée en cours ni les jours non observés ; si le solde est insuffisant, aucun débit ni rattrapage automatique. Une autorisation d'une version antérieure est suspendue et doit être confirmée à nouveau. Ce pont économique est expérimental, non validé en jeu : conserver une copie de la partie et des données du mod.

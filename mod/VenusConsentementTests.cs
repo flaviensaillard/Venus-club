@@ -22,7 +22,10 @@ public static class VenusConsentementTests
         a.Actif = true;
         V(c.Demander(a, EconomieAutorisation.FraisCreche, true), "seconde demande"); c.Annuler();
         V(!c.Confirmer(a, EconomieAutorisation.FraisCreche, true, null) && !a.FraisReelsCrecheActifs, "annulation");
-        V(c.Demander(a, EconomieAutorisation.FraisCreche, true) && c.Confirmer(a, EconomieAutorisation.FraisCreche, true, null) && a.FraisReelsCrecheActifs && !a.AncienTarifDifferent, "accord explicite sur règle fixe");
+        V(c.Demander(a, EconomieAutorisation.FraisCreche, true) && c.Confirmer(a, EconomieAutorisation.FraisCreche, true, null) && a.FraisCrecheAutorises && !a.AncienTarifDifferent, "accord explicite sur règle fixe");
+        var ancienne = new EtatPartie { Actif = true, FraisReelsCrecheActifs = true, JourBudgetCrecheCode = 5 };
+        V(!ancienne.FraisCrecheAutorises && c.Demander(ancienne, EconomieAutorisation.FraisCreche, true), "ancien accord suspendu et reconfirmation possible");
+        V(c.Confirmer(ancienne, EconomieAutorisation.FraisCreche, true, null) && ancienne.FraisCrecheAutorises && ancienne.JourFraisReelsCrecheCode == 5, "nouvel accord sans rattrapage");
         a.ReglerMontantBonus(250); int nettoyages = 0;
         V(c.Demander(a, EconomieAutorisation.VentesEtBonus, true), "demande ventes");
         V(!c.Confirmer(a, EconomieAutorisation.FraisCreche, true, null) && !a.BonusRevenusActif, "mauvais type refusé");

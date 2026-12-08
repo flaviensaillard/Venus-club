@@ -79,6 +79,13 @@ public static class VenusNotificationsTests
         var bulletin = creche.Alertes[0];
         string option; int cout;
         Verifier(Notifications.OptionCreche(bulletin, 1, out option, out cout), "option disponible");
+        for (int type = 1; type <= 4; type++)
+            for (int choix = 1; choix <= 2; choix++)
+            {
+                var evenement = new Notification { TypeCreche = type };
+                string nomOption; int fraisSupplementaires;
+                Verifier(Notifications.OptionCreche(evenement, choix, out nomOption, out fraisSupplementaires) && fraisSupplementaires == 0, "aucun double coût par événement");
+            }
         bulletin.Lue = true;
         Verifier(Notifications.NombreNonLusVisibles(creche, profils) == 1, "décision non résolue reste signalée");
         Verifier(!Notifications.ResoudreCreche(creche, profils, new Notification { TypeCreche = 1 }, 1), "bulletin étranger exclu");

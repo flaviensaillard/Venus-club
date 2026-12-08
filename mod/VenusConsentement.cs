@@ -13,7 +13,7 @@ namespace VenusMod
         {
             Annuler();
             if (etat == null || !etat.Actif || !disponible || (type != EconomieAutorisation.VentesEtBonus && type != EconomieAutorisation.FraisCreche)) return false;
-            if ((type == EconomieAutorisation.VentesEtBonus && etat.BonusRevenusActif) || (type == EconomieAutorisation.FraisCreche && etat.FraisReelsCrecheActifs)) return false;
+            if ((type == EconomieAutorisation.VentesEtBonus && etat.BonusRevenusActif) || (type == EconomieAutorisation.FraisCreche && etat.FraisCrecheAutorises)) return false;
             session = etat; EnAttente = type; return true;
         }
         public bool Confirmer(EtatPartie etat, EconomieAutorisation type, bool disponible, Action avantBonus)
@@ -33,8 +33,11 @@ namespace VenusMod
             }
             if (type == EconomieAutorisation.FraisCreche)
             {
-                if (etat.FraisReelsCrecheActifs) return false;
+                if (etat.FraisCrecheAutorises) return false;
+                // Pas de facturation rétroactive de la journée ou d'un ancien tarif.
+                etat.JourFraisReelsCrecheCode = Math.Max(etat.JourFraisReelsCrecheCode, etat.JourBudgetCrecheCode);
                 etat.TarifCrecheConfigure = false;
+                etat.VersionTarifReelCreche = 1;
                 etat.FraisReelsCrecheActifs = true;
                 return true;
             }

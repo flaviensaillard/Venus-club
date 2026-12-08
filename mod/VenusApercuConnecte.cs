@@ -199,7 +199,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             int jour = lecture.Jour();
             if (!VerifierJour(jour)) return;
             var profils = lecture.AdultesConfirmes(confirms);
-            if (sauvegardes.Etat.ComptabiliserCreche(jour, profils) && bonusRevenus != null && bonusRevenus.Disponible && !sauvegardes.Etat.AncienTarifDifferent)
+            if (sauvegardes.Etat.ComptabiliserCreche(jour, profils) && bonusRevenus != null && bonusRevenus.DepenseDisponible && sauvegardes.Etat.FraisCrecheAutorises)
             {
                 try
                 {

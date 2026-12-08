@@ -24,15 +24,15 @@ public static class VenusEtatTests
         bool bonusRefuse = false;
         try { etat.ReglerMontantBonus(10001); } catch (ArgumentOutOfRangeException) { bonusRefuse = true; }
         Verifier(bonusRefuse && etat.MontantBonus == 100, "bonus invalide refusé");
-        Verifier(etat.TarifCreche == 100, "tarif crèche par défaut");
+        Verifier(etat.TarifCreche == 50, "tarif crèche par défaut");
         etat.ReglerTarifCreche(125);
-        Verifier(etat.TarifCreche == 100 && etat.AncienTarifDifferent, "ancien tarif ignoré, débit réel suspendu");
+        Verifier(etat.TarifCreche == 50 && etat.AncienTarifDifferent, "ancien tarif ignoré, débit réel suspendu");
         bool tarifRefuse = false;
         try { etat.ReglerTarifCreche(-1); } catch (ArgumentOutOfRangeException) { tarifRefuse = true; }
-        Verifier(tarifRefuse && etat.TarifCreche == 100, "tarif invalide refusé");
+        Verifier(tarifRefuse && etat.TarifCreche == 50, "tarif invalide refusé");
         var profilCout = new ProfilJeu { Dossier = "cout", Age = 20 };
         etat.Personnages.Add(new PersonnageEtat { Identifiant = "cout", Age = 20, MajoriteConfirmee = true, BebeCreche = 2, BebePlaces = 3 });
-        Verifier(etat.EstimerCoutCreche(new List<ProfilJeu> { profilCout }) == 200, "coût uniquement des enfants gardés");
+        Verifier(etat.EstimerCoutCreche(new List<ProfilJeu> { profilCout }) == 100, "coût uniquement des enfants gardés");
         bool doublonRefuse = false;
         try { etat.EstimerCoutCreche(new List<ProfilJeu> { profilCout, profilCout }); } catch (InvalidOperationException) { doublonRefuse = true; }
         Verifier(doublonRefuse, "profil en double refusé");
@@ -43,20 +43,20 @@ public static class VenusEtatTests
         var budgetProfil = new List<ProfilJeu> { new ProfilJeu { Dossier = "b", Age = 22 } };
         budget.Personnages.Add(new PersonnageEtat { Identifiant = "b", Age = 22, MajoriteConfirmee = true, BebeCreche = 2 });
         Verifier(!budget.ComptabiliserCreche(0, budgetProfil) && budget.CoutCumuleCrecheSimule == 0, "première observation sans facturation rétroactive");
-        Verifier(budget.ComptabiliserCreche(1, budgetProfil) && budget.CoutCumuleCrecheSimule == 200 && budget.JoursComptabilisesCreche == 1 && budget.DernierCoutCrecheSimule == 200, "un jour simulé");
-        Verifier(!budget.ComptabiliserCreche(1, budgetProfil) && budget.CoutCumuleCrecheSimule == 200, "aucun double comptage");
-        Verifier(!budget.ComptabiliserCreche(4, budgetProfil) && budget.CoutCumuleCrecheSimule == 200, "jours manqués non inventés");
+        Verifier(budget.ComptabiliserCreche(1, budgetProfil) && budget.CoutCumuleCrecheSimule == 100 && budget.JoursComptabilisesCreche == 1 && budget.DernierCoutCrecheSimule == 100, "un jour simulé");
+        Verifier(!budget.ComptabiliserCreche(1, budgetProfil) && budget.CoutCumuleCrecheSimule == 100, "aucun double comptage");
+        Verifier(!budget.ComptabiliserCreche(4, budgetProfil) && budget.CoutCumuleCrecheSimule == 100, "jours manqués non inventés");
         budget.Actif = false;
-        Verifier(!budget.ComptabiliserCreche(5, budgetProfil) && budget.CoutCumuleCrecheSimule == 200, "désactivation sans frais");
+        Verifier(!budget.ComptabiliserCreche(5, budgetProfil) && budget.CoutCumuleCrecheSimule == 100, "désactivation sans frais");
         budget.Actif = true;
         budget.DernierJour = 7;
         bool incoherenceJour = false;
         try { budget.ComptabiliserCreche(6, budgetProfil); } catch (InvalidOperationException) { incoherenceJour = true; }
-        Verifier(incoherenceJour && budget.CoutCumuleCrecheSimule == 200 && budget.JourBudgetCrecheCode == 6, "jour du jeu plus ancien refusé avant comptabilisation");
+        Verifier(incoherenceJour && budget.CoutCumuleCrecheSimule == 100 && budget.JourBudgetCrecheCode == 6, "jour du jeu plus ancien refusé avant comptabilisation");
         budget.DernierJour = -1;
         bool ancienJour = false;
         try { budget.ComptabiliserCreche(4, budgetProfil); } catch (InvalidOperationException) { ancienJour = true; }
-        Verifier(ancienJour && budget.CoutCumuleCrecheSimule == 200, "retour arrière refusé");
+        Verifier(ancienJour && budget.CoutCumuleCrecheSimule == 100, "retour arrière refusé");
         budget.CoutCumuleCrecheSimule = Int64.MaxValue;
         bool deborde = false;
         try { budget.ComptabiliserCreche(6, budgetProfil); } catch (OverflowException) { deborde = true; }

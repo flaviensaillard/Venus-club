@@ -171,7 +171,7 @@ namespace VenusMod
                     : variante == 2 ? "La crèche propose une séance de lecture et de nouveaux livres."
                     : "L'équipe signale une petite fatigue. Quelle suite souhaitez-vous ?";
                 AjouterUneFois(etat, "creche:" + profil.Dossier + ":" + jour, profil.Dossier, jour,
-                    message + " Les coûts sont simulés : aucun débit du jeu.", variante + 1);
+                    message + " Aucun frais supplémentaire pour ce bulletin.", variante + 1);
             }
         }
 
@@ -181,10 +181,10 @@ namespace VenusMod
             if (alerte == null || choix < 1 || choix > 2) return false;
             switch (alerte.TypeCreche)
             {
-                case 1: libelle = choix == 1 ? "Accepter l'atelier" : "Reporter l'atelier"; cout = choix == 1 ? 25 : 0; break;
-                case 2: libelle = choix == 1 ? "Réparer le jouet" : "Remplacer le jouet"; cout = choix == 1 ? 35 : 80; break;
-                case 3: libelle = choix == 1 ? "Acheter des livres" : "Lecture sans achat"; cout = choix == 1 ? 50 : 0; break;
-                case 4: libelle = choix == 1 ? "Repos au calme" : "Demander une visite"; cout = choix == 1 ? 0 : 120; break;
+                case 1: libelle = choix == 1 ? "Accepter l'atelier" : "Reporter l'atelier"; break;
+                case 2: libelle = choix == 1 ? "Réparer le jouet" : "Remplacer le jouet"; break;
+                case 3: libelle = choix == 1 ? "Acheter des livres" : "Lecture sans achat"; break;
+                case 4: libelle = choix == 1 ? "Repos au calme" : "Demander une visite"; break;
                 default: return false;
             }
             return true;
@@ -205,7 +205,7 @@ namespace VenusMod
             }
         }
 
-        // Une décision ne modifie que l'état narratif du mod, jamais les fonds du jeu.
+        // Les frais sont forfaitaires par jour et enfant, jamais facturés une seconde fois par bulletin.
         public static bool ResoudreCreche(EtatPartie etat, IList<ProfilJeu> profils, Notification alerte, int choix)
         {
             if (etat == null || !etat.Actif || profils == null || alerte == null || etat.Alertes == null || etat.Personnages == null ||

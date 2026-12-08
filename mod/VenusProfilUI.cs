@@ -396,7 +396,7 @@ namespace VenusMod
                     : "Collectez le lait pour chaque fille, puis préparez les cocktails.", normal);
                 EconomieAutorisation typeEconomie = creche ? EconomieAutorisation.FraisCreche : EconomieAutorisation.VentesEtBonus;
                 bool disponible = creche ? fraisDisponibles : bonusDisponible;
-                bool actifEconomie = creche ? etat.FraisReelsCrecheActifs : etat.BonusRevenusActif;
+                bool actifEconomie = creche ? etat.FraisCrecheAutorises : etat.BonusRevenusActif;
                 bool enAttente = consentement.EnAttente == typeEconomie;
                 float hautListe = enAttente ? 215 : 125;
                 bool precedentEconomie = GUI.enabled;
@@ -420,10 +420,12 @@ namespace VenusMod
                             consentement.Demander(etat, typeEconomie, disponible);
                         GUI.enabled = precedentEconomie;
                         if (!disponible || !etat.Actif) GUI.Label(new Rect(355, 78, 380, 42), "Activez le suivi ; économie compatible requise.", normal);
+                        else if (creche && etat.FraisReelsCrecheActifs && !etat.FraisCrecheAutorises)
+                            GUI.Label(new Rect(355, 78, 380, 42), "Ancien tarif suspendu : confirmez le nouveau tarif.", normal);
                         if (enAttente)
                         {
                             GUI.Label(new Rect(0, 78, zone.width, 60), creche
-                                ? "Expérimental : des frais seront prélevés sur l'argent du jeu. Utilisez une copie ; sauvegardes non synchronisées. Sauvegardez ensuite."
+                                ? "Expérimental : 50 $ par enfant et par jour observé, prélevés sur l'argent du jeu ; pas de frais supplémentaires pour les bulletins. Utilisez une copie et sauvegardez."
                                 : "Expérimental : ventes et bonus modifieront l'argent du jeu. Utilisez une copie ; sauvegardes non synchronisées. Sauvegardez ensuite.", normal);
                             GUI.enabled = precedentEconomie && disponible && etat.Actif;
                             if (GUI.Button(new Rect(0, 145, 330, 38), "Confirmer l'activation", bouton))
@@ -502,7 +504,7 @@ namespace VenusMod
                             }
                             if (bulletin != null && bulletinOuvert == personne.Identifiant)
                             {
-                                GUI.Label(new Rect(215, y + 112, contenu.width - 225, 65), bulletin.Texte, normal);
+                                GUI.Label(new Rect(215, y + 112, contenu.width - 225, 65), (bulletin.Texte ?? "").Replace(" Les coûts sont simulés : aucun débit du jeu.", " Aucun frais supplémentaire pour ce bulletin."), normal);
                                 string libelle1, libelle2; int cout1, cout2;
                                 if (attente && Notifications.OptionCreche(bulletin, 1, out libelle1, out cout1) && Notifications.OptionCreche(bulletin, 2, out libelle2, out cout2))
                                 {
@@ -527,7 +529,7 @@ namespace VenusMod
                                 {
                                     string choisi; int ignore;
                                     if (Notifications.OptionCreche(bulletin, bulletin.ChoixCreche, out choisi, out ignore))
-                                        GUI.Label(new Rect(0, y + 180, contenu.width - 8, 70), "Choix : " + choisi + ". Aucun débit du jeu ; sauvegardez.", normal);
+                                        GUI.Label(new Rect(0, y + 180, contenu.width - 8, 70), "Choix : " + choisi + ". Aucun frais supplémentaire pour ce choix ; sauvegardez.", normal);
                                 }
                             }
                             bool actifTransfert = GUI.enabled;
