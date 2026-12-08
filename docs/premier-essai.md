@@ -61,3 +61,7 @@ L'installateur copie les cinq logos validés. Le suivi affiche les pictogrammes 
 ## Frais de crèche
 
 Une fois le suivi du mod activé, les frais de crèche sont automatiques, sans bouton d'activation : 50 $ par enfant présent en crèche et par jour de jeu consécutif observé. Aucun prélèvement s'il n'y a aucun enfant en crèche ; les enfants placés ailleurs ne sont pas comptés. Les événements n'ajoutent pas de frais séparés ; leurs effets d'ambiance restent propres au mod. Les jours non observés ne sont pas rattrapés ; si le solde est insuffisant, aucun débit ni rattrapage automatique. Le prélèvement est suspendu si le suivi ou le pont économique est indisponible. Les anciennes options de frais enregistrées sont ignorées. Ce pont économique est expérimental, non validé en jeu : conserver une copie de la partie et des données du mod.
+
+### Temps de réponse d'Ollama
+
+Le mod demande au modèle de désactiver sa réflexion (`think: false`) et limite la génération d'une réplique à 120 tokens. Il essaie de limiter à 20 secondes le total des appels réseau pour trouver le modèle, générer la réponse et, si possible, classer le ton. Le délai réel peut varier (chargement local, planification et matériel) et un modèle peut ignorer ces options. Si la génération échoue ou dépasse le délai, le texte de secours est utilisé. Le classement du ton a au plus trois secondes : s'il échoue ou manque de temps, aucun changement d'affection native n'est appliqué. Ces réglages restent à vérifier dans le jeu.
