@@ -100,7 +100,7 @@ namespace VenusMod
             lock (verrou) { texteIA = reponse; attente = attend; if (enregistrer) { fiche.AjouterSouvenir(jour, "fille", reponse); enregistrer = false; } eval = evaluation; evaluation = 0; j = jourEvaluation; source = sourceEvaluation; }
             if (eval != 0 && j == jour && object.ReferenceEquals(source, profil.Source) && affection != null)
             {
-                ResultatAffection resultat = affection.Appliquer(e, profils, profil, fiche, jour, eval);
+                ResultatAffection resultat = affection.AppliquerDilemme(e, profils, profil, fiche, jour, d, eval);
                 if (resultat == ResultatAffection.Incertain) { if (suspendre != null) suspendre("affection de dilemme non confirmée."); Fermer(); return true; }
             }
             Styles(); Type chaines = Type.GetType("StaticStrings, Assembly-CSharp");
@@ -115,16 +115,21 @@ namespace VenusMod
             GUI.Label(new Rect(105, 605, 1330, 80), String.IsNullOrWhiteSpace(texteIA) ? (attente ? "Elle cherche ses mots…" : Scenario(d).Texte) : texteIA, texte);
             if (confirmerAide)
             {
-                GUI.Label(new Rect(105, 690, 1280, 65), "Verser " + TransactionAide.Montant + " $ depuis l'argent du jeu ?", texte);
+                GUI.Label(new Rect(105, 690, 1280, 65), (d.Sujet == SujetDilemme.Silence ? "Verser pour demander son silence : " : "Verser une aide : ") + TransactionAide.Montant + " $ depuis l’argent du jeu ?", texte);
                 bool avant = GUI.enabled;
                 try
                 {
                     GUI.enabled = avant && economie != null && economie.DisponibleAide;
                     if (GUI.Button(new Rect(105, 760, 350, 50), "Confirmer le versement", bouton))
                     {
-                        ResultatAide resultat = TransactionAide.Confirmer(e, profils, jour, d, economie);
+                        ResultatAide resultat = d.Sujet == SujetDilemme.Silence ? TransactionAide.ConfirmerSilence(e, profils, jour, d, economie) : TransactionAide.Confirmer(e, profils, jour, d, economie);
                         if (resultat == ResultatAide.Incertain) { if (suspendre != null) suspendre("versement d'aide non confirmé."); Fermer(); return true; }
-                        if (resultat == ResultatAide.Effectue) { Fermer(); return true; }
+                        if (resultat == ResultatAide.Effectue)
+                        {
+                            if (d.Sujet == SujetDilemme.Silence && affection != null && affection.AppliquerDilemme(e, profils, profil, fiche, jour, d, -1) == ResultatAffection.Incertain && suspendre != null)
+                                suspendre("affection de paiement non confirmée.");
+                            Fermer(); return true;
+                        }
                         confirmerAide = false; messageAction = "Versement refusé : vérifiez le solde et l'économie.";
                     }
                 }
@@ -162,14 +167,14 @@ namespace VenusMod
             for (int i = 0; i < choix.Length; i++)
                 if (GUI.Button(new Rect(105 + i * 440, 730, 410, 60), noms[i], bouton))
                 {
-                    if (choix[i] == ChoixDilemme.AideAccordee) { confirmerAide = true; return false; }
+                    if (choix[i] == ChoixDilemme.AideAccordee || (d.Sujet == SujetDilemme.Silence && d.Phase == PhaseDilemme.Initial && choix[i] == ChoixDilemme.Abuser)) { confirmerAide = true; return false; }
                     if (!DilemmesGrossesse.Choisir(e, profils, jour, d.Id, choix[i]))
                     {
                         messageAction = choix[i] == ChoixDilemme.TenirPromesse ? "Le jour promis est passé." : "Choix indisponible : vérifiez le stock et la situation.";
                         return false;
                     }
                     int impact = i == 0 ? 1 : -1;
-                    if (affection != null && affection.Appliquer(e, profils, profil, fiche, jour, impact) == ResultatAffection.Incertain && suspendre != null) suspendre("affection de dilemme non confirmée.");
+                    if (affection != null && affection.AppliquerDilemme(e, profils, profil, fiche, jour, d, impact) == ResultatAffection.Incertain && suspendre != null) suspendre("affection de dilemme non confirmée.");
                     Fermer(); return true;
                 }
             GUI.Label(new Rect(105, 800, 1250, 30), "Sauvegardez sur le slot chargé pour conserver cette discussion.", texte);

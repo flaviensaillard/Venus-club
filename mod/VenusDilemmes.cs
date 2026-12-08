@@ -17,6 +17,7 @@ namespace VenusMod
         public int DebutGrossesse, NumeroGrossesse, Accouchement, JourProchain, DernierChoixJour;
         public ChoixDilemme PremierChoix, ChoixFinal;
         [OptionalField] public int AideVersee;
+        [OptionalField] public int PaiementSilence;
     }
     public static class DilemmesGrossesse
     {
@@ -151,9 +152,12 @@ namespace VenusMod
         }
         // Aucun effet économique dans cette méthode ; le versement passe par une transaction séparée.
         public static bool Choisir(EtatPartie e, IList<ProfilJeu> profils, int jour, string id, ChoixDilemme choix)
+        { return ChoisirInterne(e, profils, jour, id, choix, false); }
+        private static bool ChoisirInterne(EtatPartie e, IList<ProfilJeu> profils, int jour, string id, ChoixDilemme choix, bool paiementConfirme)
         {
             DilemmeGrossesse d = Trouver(e, id); PersonnageEtat p; ProfilJeu profil;
-            if (!Disponible(e, profils, jour, d) || !Contexte(e, profils, jour, d.Personne, out p, out profil) || choix == ChoixDilemme.AideAccordee) return false;
+            if (!Disponible(e, profils, jour, d) || !Contexte(e, profils, jour, d.Personne, out p, out profil) || choix == ChoixDilemme.AideAccordee ||
+                (d.Sujet == SujetDilemme.Silence && d.Phase == PhaseDilemme.Initial && choix == ChoixDilemme.Abuser && !paiementConfirme)) return false;
             string souvenir = null; int variation = 0; bool suite = false;
             if (d.Sujet == SujetDilemme.Repos && d.Phase == PhaseDilemme.Initial)
             {
@@ -217,6 +221,14 @@ namespace VenusMod
             d.Phase = suite ? PhaseDilemme.Suite : PhaseDilemme.Termine; d.DernierChoixJour = jour; d.JourProchain = jour + 1;
             return true;
         }
+        internal static bool PeutPayerSilence(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d)
+        { return Disponible(e, profils, jour, d) && d.Sujet == SujetDilemme.Silence && d.Phase == PhaseDilemme.Initial && d.PremierChoix == 0 && d.PaiementSilence == 0; }
+        internal static bool EnregistrerPaiementSilence(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d)
+        {
+            if (!PeutPayerSilence(e, profils, jour, d) || !ChoisirInterne(e, profils, jour, d.Id, ChoixDilemme.Abuser, true)) return false;
+            d.PaiementSilence = TransactionAide.Montant;
+            return true;
+        }
         internal static bool PeutVerserAide(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d)
         { return Disponible(e, profils, jour, d) && d.Sujet == SujetDilemme.Aide && d.Phase == PhaseDilemme.Initial && d.PremierChoix == 0 && d.AideVersee == 0; }
         internal static bool EnregistrerAide(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d)
@@ -234,6 +246,16 @@ namespace VenusMod
     public static class TransactionAide
     {
         public const int Montant = 200;
+        public static ResultatAide ConfirmerSilence(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d, IDepenseAide economie)
+        {
+            if (economie == null || !economie.DisponibleAide || !DilemmesGrossesse.PeutPayerSilence(e, profils, jour, d)) return ResultatAide.Refuse;
+            try
+            {
+                if (!economie.VerserAide()) return ResultatAide.Refuse;
+                return DilemmesGrossesse.EnregistrerPaiementSilence(e, profils, jour, d) ? ResultatAide.Effectue : ResultatAide.Incertain;
+            }
+            catch (Exception) { return ResultatAide.Incertain; }
+        }
         public static ResultatAide Confirmer(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d, IDepenseAide economie)
         {
             if (economie == null || !economie.DisponibleAide || !DilemmesGrossesse.PeutVerserAide(e, profils, jour, d)) return ResultatAide.Refuse;
@@ -262,7 +284,7 @@ namespace VenusMod
                 case SujetDilemme.Surveillance: return new[] { "Elle soupçonne une surveillance privée au club et demande des explications. Elle peut en parler aux autres.", "J’ai remarqué des choses bizarres. Tu nous surveilles en douce, patron ?", "Renoncer à la surveillance", "Utiliser les informations pour intimider", "Le patron a renoncé à la surveillance privée fictive.", "Le patron a utilisé des informations privées pour intimider une employée." };
                 case SujetDilemme.Rapport: return new[] { "Un incident fictif a eu un témoin adulte. Le patron peut assumer ou falsifier le rapport pour accuser une employée.", "Ta version de l’incident me fait porter le chapeau. Une collègue sait ce qui s’est passé.", "Reconnaître les faits", "Accuser l’employée dans le rapport", "Le patron a reconnu sa responsabilité dans un incident fictif.", "Le patron a falsifié le rapport d’un incident fictif pour accuser une employée." };
                 case SujetDilemme.Complicite: return new[] { "Le patron propose une promotion fictive à une employée si elle couvre une décision illégale visant une collègue. Elle reste libre de refuser.", "Tu me promets une promotion si je couvre ton coup contre elle ? Je veux savoir ce que tu attends.", "Renoncer au marché", "Proposer la promotion pour couvrir", "Le patron a renoncé à acheter la complicité d’une employée.", "Le patron a promis une promotion fictive pour couvrir une décision illégale visant une collègue." };
-                case SujetDilemme.Silence: return new[] { "Une personne lésée demande réparation. Le patron peut proposer un paiement fictif conditionné à son silence ; elle peut le refuser.", "Tu veux régler ça correctement, ou tu comptes acheter mon silence ?", "Écouter sans exiger le silence", "Proposer de payer pour son silence", "Le patron a écouté la personne lésée sans exiger son silence.", "Le patron a proposé un paiement fictif en échange du silence de la personne lésée." };
+                case SujetDilemme.Silence: return new[] { "Une personne lésée demande réparation. Le patron peut verser de l’argent en demandant son silence ; elle reste libre de parler.", "Tu veux régler ça correctement, ou tu comptes acheter mon silence ?", "Écouter sans exiger le silence", "Payer pour demander son silence", "Le patron a écouté la personne lésée sans exiger son silence.", "Le patron a versé 200 $ en demandant le silence de la personne lésée, qui reste libre de parler." };
                 case SujetDilemme.Registres: return new[] { "Une irrégularité fictive apparaît dans les comptes. Le patron peut assumer ou en rejeter la responsabilité sur une employée.", "Je n’ai pas touché à ces registres. Tu ne vas pas me faire porter ton irrégularité.", "Assumer l’irrégularité", "Accuser l’employée", "Le patron a assumé une irrégularité fictive dans les registres.", "Le patron a attribué une irrégularité fictive des registres à une employée." };
                 default: throw new ArgumentOutOfRangeException("sujet");
             }

@@ -39,6 +39,19 @@ namespace VenusMod
                 Intrigues.LirePour(etat, profils, jour, incidentId, profil.Dossier) == null) return ResultatAffection.Aucun;
             return AppliquerValide(etat, profils, profil, personne, jour, evaluation);
         }
+        // Le dilemme peut concerner une adulte non enceinte ; son identité et sa phase
+        // sont vérifiées indépendamment des conditions du dialogue de grossesse.
+        public ResultatAffection AppliquerDilemme(EtatPartie etat, IList<ProfilJeu> profils, ProfilJeu profil, PersonnageEtat personne, int jour, DilemmeGrossesse dilemme, int evaluation)
+        {
+            if (etat == null || profil == null || personne == null || dilemme == null || etat.Dilemmes == null ||
+                profil.Age < 18 || !personne.Eligible || personne.GrossesseTest ||
+                !String.Equals(profil.Dossier, personne.Identifiant, StringComparison.OrdinalIgnoreCase) ||
+                !String.Equals(dilemme.Personne, personne.Identifiant, StringComparison.OrdinalIgnoreCase)) return ResultatAffection.Aucun;
+            int count = 0;
+            foreach (var d in etat.Dilemmes) if (d != null && d.Id == dilemme.Id) { if (!Object.ReferenceEquals(d, dilemme)) return ResultatAffection.Aucun; count++; }
+            if (count != 1 || (!DilemmesGrossesse.Disponible(etat, profils, jour, dilemme) && dilemme.DernierChoixJour != jour)) return ResultatAffection.Aucun;
+            return AppliquerValide(etat, profils, profil, personne, jour, evaluation);
+        }
         private ResultatAffection AppliquerValide(EtatPartie etat, IList<ProfilJeu> profils, ProfilJeu profil, PersonnageEtat personne, int jour, int evaluation)
         {
             if (etat == null || !etat.Actif || profils == null || profil == null || personne == null || profil.Source == null ||

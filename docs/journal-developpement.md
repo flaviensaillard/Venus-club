@@ -244,3 +244,7 @@ Les cinq dilemmes sont proposés dans la file après une fermeture de cabine, pr
 ## Douze scènes sombres supplémentaires — préparation de l’essai
 
 Les douze propositions restantes ont une première implémentation raccordée au matin et au bureau, avec confrontation différée après abus, souvenirs et bien-être par adulte, et transmission explicite pour les sujets à deux personnages. Les effets des papiers, registres, dettes, surveillance, offres et réparations sont narratifs, sans modification du jeu natif. Tests des douze sujets et des deux branches, file, admissibilité, persistance, interface simulée, API Ollama simulée, scripts et compilation Unity avec stubs ; aucune validation dans le jeu ni avec le modèle local réel. Voir `premier-essai.md` pour la procédure et les limites.
+
+## Conséquences effectives demandées
+
+Correction du pont d’affection pour les dilemmes sans grossesse ; paiement de silence de 200 $ avec confirmation et contrôle anti-doublon. Tests hors jeu seulement. Les autres conséquences concrètes restent à construire ; l’essai complet est suspendu.

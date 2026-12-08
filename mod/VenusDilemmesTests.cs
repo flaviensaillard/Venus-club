@@ -76,14 +76,23 @@ public static class VenusDilemmesTests
             var d = DilemmesGrossesse.ProposerSombre(etat, profils, 2, "a", "b", sujet);
             V(d != null && DilemmesGrossesse.Disponible(etat, profils, 2, d) && !String.IsNullOrEmpty(HistoiresSombres.Texte(d)), "histoire disponible sans grossesse");
             V(DilemmesGrossesse.ProposerSombre(etat, profils, 2, "b", "a", sujet) == null, "une histoire par sujet et partie");
-            V(DilemmesGrossesse.Choisir(etat, profils, 2, d.Id, ChoixDilemme.Abuser) && a.BienEtre == 43 && d.Phase == PhaseDilemme.Suite, "abus mémorisé");
+            if (sujet == SujetDilemme.Silence)
+            {
+                var economie = new BonusRevenusJeu(typeof(EconomieAideFictive)); EconomieAideFictive.money = 1000; EconomieAideFictive.moneySpent = 0; EconomieAideFictive.appels = 0;
+                V(!DilemmesGrossesse.Choisir(etat, profils, 2, d.Id, ChoixDilemme.Abuser), "paiement sans confirmation interdit");
+                EconomieAideFictive.money = 100; V(TransactionAide.ConfirmerSilence(etat, profils, 2, d, economie) == ResultatAide.Refuse && EconomieAideFictive.appels == 0, "solde insuffisant");
+                EconomieAideFictive.money = 1000; V(TransactionAide.ConfirmerSilence(etat, profils, 2, d, economie) == ResultatAide.Effectue && EconomieAideFictive.money == 800 && d.PaiementSilence == 200, "débit réel confirmé");
+                V(TransactionAide.ConfirmerSilence(etat, profils, 2, d, economie) == ResultatAide.Refuse && EconomieAideFictive.appels == 1, "paiement unique");
+            }
+            else V(DilemmesGrossesse.Choisir(etat, profils, 2, d.Id, ChoixDilemme.Abuser), "abus");
+            V(a.BienEtre == 43 && d.Phase == PhaseDilemme.Suite, "abus mémorisé");
             V(!DilemmesGrossesse.Choisir(etat, profils, 2, d.Id, ChoixDilemme.Reparer) && DilemmesGrossesse.Prochain(etat, profils, 3) == d, "suite différée");
             string dir = Path.Combine(Path.GetTempPath(), "venus-sombre-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
             try
             {
                 string jeu = Path.Combine(dir, "save"); File.WriteAllText(jeu, "sauvegarde"); var stock = new Stockage(Path.Combine(dir, "mod")); stock.Enregistrer("save", jeu, etat);
                 etat = stock.Charger("save", jeu); d = etat.Dilemmes[0]; a = etat.Personnages[0]; b = etat.Personnages[1];
-                V(d.Phase == PhaseDilemme.Suite && a.SouvenirsDialogues.Count == 1, "suite et souvenir persistés");
+                V(d.Phase == PhaseDilemme.Suite && a.SouvenirsDialogues.Count == 1 && (d.Sujet != SujetDilemme.Silence || d.PaiementSilence == 200), "suite, paiement et souvenir persistés");
                 if (d.Collegue != null)
                 {
                     profils[1].Age = 17; V(!DilemmesGrossesse.Choisir(etat, profils, 3, d.Id, ChoixDilemme.Persister), "pas de transmission sans collègue admissible"); profils[1].Age = 25;
@@ -100,8 +109,15 @@ public static class VenusDilemmesTests
             V(DilemmesGrossesse.Choisir(autreEtat, profils, 2, bon.Id, ChoixDilemme.Respecter) && bon.Phase == PhaseDilemme.Termine && autreEtat.Personnages[0].BienEtre == 53, "branche respectueuse");
             var reparationEtat = new EtatPartie { Actif = true }; reparationEtat.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true }); reparationEtat.Personnages.Add(new PersonnageEtat { Identifiant = "b", Age = 25, MajoriteConfirmee = true });
             var rep = DilemmesGrossesse.ProposerSombre(reparationEtat, profils, 2, "a", "b", sujet);
-            V(DilemmesGrossesse.Choisir(reparationEtat, profils, 2, rep.Id, ChoixDilemme.Abuser) && DilemmesGrossesse.Choisir(reparationEtat, profils, 3, rep.Id, ChoixDilemme.Reparer) && reparationEtat.Personnages[0].BienEtre == 46, "réparation partielle");
+            bool abusRep = sujet == SujetDilemme.Silence ? TransactionAide.ConfirmerSilence(reparationEtat, profils, 2, rep, new BonusRevenusJeu(typeof(EconomieAideFictive))) == ResultatAide.Effectue : DilemmesGrossesse.Choisir(reparationEtat, profils, 2, rep.Id, ChoixDilemme.Abuser);
+            V(abusRep && DilemmesGrossesse.Choisir(reparationEtat, profils, 3, rep.Id, ChoixDilemme.Reparer) && reparationEtat.Personnages[0].BienEtre == 46, "réparation partielle");
         }
+        var incertain = new EtatPartie { Actif = true }; incertain.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true });
+        var pf = new List<ProfilJeu> { new ProfilJeu { Dossier = "a", Age = 24, Source = new object() } };
+        var si = DilemmesGrossesse.ProposerSombre(incertain, pf, 2, "a", null, SujetDilemme.Silence);
+        var ec = new BonusRevenusJeu(typeof(EconomieAideFictive)); EconomieAideFictive.money = 1000; EconomieAideFictive.erreur = true;
+        V(TransactionAide.ConfirmerSilence(incertain, pf, 2, si, ec) == ResultatAide.Incertain && !ec.Disponible && si.Phase == PhaseDilemme.Initial, "échec après débit suspend l'économie");
+        V(TransactionAide.ConfirmerSilence(incertain, pf, 2, si, ec) == ResultatAide.Refuse, "pas de rejeu en session"); EconomieAideFictive.erreur = false;
         var file = new EtatPartie { Actif = true }; file.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true }); file.Personnages.Add(new PersonnageEtat { Identifiant = "b", Age = 24, MajoriteConfirmee = true });
         var fiches = new List<ProfilJeu> { new ProfilJeu { Dossier = "a", Age = 24, Source = new object() }, new ProfilJeu { Dossier = "b", Age = 24, Source = new object() } };
         var rng = new Random(17);

@@ -1,6 +1,6 @@
 # Préparation d'un premier essai sous Linux Mint
 
-Ce document prépare un **futur essai expérimental**, pas une installation déjà validée en jeu. Fermez d'abord le jeu et Steam si nécessaire. Les scripts cherchent le processus du jeu, mais cette détection est indicative : vérifiez vous-même qu'il est fermé. Conservez Proton Experimental et la configuration BepInEx existante.
+**Essai suspendu** : les conséquences réelles demandées ne sont pas encore toutes implémentées. Ce document ne décrit pas une version validée en jeu. Fermez d'abord le jeu et Steam si nécessaire. Les scripts cherchent le processus du jeu, mais cette détection est indicative : vérifiez vous-même qu'il est fermé. Conservez Proton Experimental et la configuration BepInEx existante.
 
 ## 1. Récupérer le code
 
@@ -49,9 +49,9 @@ Le client est inventé par le mod ; aucune agression n'est détectée dans les i
 
 Les cinq dilemmes grossesse et post-naissance sont également raccordés à une scène au matin, avec un possible versement d'aide de 200 $ après confirmation et une collecte de lait stockée dans le mod. La pression ne force pas une affectation au travail. Le repos accordé tente d'empêcher l'affectation en cabine. Les deux effets économiques expérimentaux et les sauvegardes demandent une copie de la partie.
 
-Les douze autres sujets consignés sont aussi raccordés : dette, secret, dossier, division, aide conditionnelle, dissimulation, documents, surveillance, rapport, complicité, silence et registres. Ils sont tirés au sort après fermeture lorsqu’aucun dossier prioritaire n’est actif ; leur apparition n’est pas garantie pendant une courte session. Les choix abusifs donnent une confrontation différée, avec mémoires et bien-être par fille. Trois sujets nécessitent deux adultes distinctes. Ces situations sont fictives : ni dette, ni surveillance, ni documents ou registres natifs ne sont modifiés ; l’aide conditionnelle et le paiement du silence ne modifient pas l’argent. La réparation est une promesse narrative. Une personne devenue indisponible peut laisser une suite en attente.
+Les douze autres sujets consignés sont aussi raccordés : dette, secret, dossier, division, aide conditionnelle, dissimulation, documents, surveillance, rapport, complicité, silence et registres. Ils sont tirés au sort après fermeture lorsqu’aucun dossier prioritaire n’est actif ; leur apparition n’est pas garantie pendant une courte session. Les choix abusifs donnent une confrontation différée, avec mémoires et bien-être par fille. Trois sujets nécessitent deux adultes distinctes. Ces situations sont fictives : ni dette, ni surveillance, ni documents ou registres natifs ne sont modifiés ; l’aide conditionnelle ne modifie pas l’argent. Le paiement pour demander le silence débite désormais 200 $ après confirmation, mais ne contraint pas la personne à se taire. La réparation est une promesse narrative. Une personne devenue indisponible peut laisser une suite en attente.
 
-L’essai peut commencer **sur une copie** ; les crochets, l’interface, le portrait et l’économie n’ont pas été validés dans le jeu. Sauvegarder manuellement sur le slot chargé après chaque choix ; l’autosauvegarde intervient avant les décisions du matin.
+Ne lancez pas encore l’essai complet : plusieurs décisions restent narratives. Les crochets, l’interface, le portrait et l’économie n’ont pas été validés dans le jeu. Sauvegarder manuellement sur le slot chargé après chaque choix ; l’autosauvegarde intervient avant les décisions du matin.
 
 ## Modèle et limites importantes
 

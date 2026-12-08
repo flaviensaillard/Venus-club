@@ -48,6 +48,13 @@ public static class VenusDilemmesUITests
         V(ui.Dessiner(sombreEtat, profils, 20, true, panneau) && sombre.Phase == PhaseDilemme.Suite, "division jouable");
         V(ui.Ouvrir(sombreEtat, profils, 21, sombre), "confrontation ouverte"); UnityEngine.GUI.Clic = "Reconnaître et promettre";
         V(ui.Dessiner(sombreEtat, profils, 21, true, panneau) && sombre.ChoixFinal == ChoixDilemme.Reparer && sb.SouvenirsDialogues.Count == 1, "réparation et transmission");
+        var silenceEtat = new EtatPartie { Actif = true }; silenceEtat.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true });
+        var silence = DilemmesGrossesse.ProposerSombre(silenceEtat, profils, 22, "a", null, SujetDilemme.Silence);
+        V(ui.Ouvrir(silenceEtat, profils, 22, silence), "scène silence");
+        UnityEngine.GUI.Clic = "Payer pour demander"; V(!ui.Dessiner(silenceEtat, profils, 22, true, panneau) && economie.Appels == 1, "paiement attend confirmation");
+        UnityEngine.GUI.Clic = "Annuler"; V(!ui.Dessiner(silenceEtat, profils, 22, true, panneau) && economie.Appels == 1, "paiement annulé");
+        UnityEngine.GUI.Clic = "Payer pour demander"; ui.Dessiner(silenceEtat, profils, 22, true, panneau);
+        UnityEngine.GUI.Clic = "Confirmer le versement"; V(ui.Dessiner(silenceEtat, profils, 22, true, panneau) && economie.Appels == 2 && silence.PaiementSilence == 200, "paiement confirmé");
         Console.WriteLine("Tests simulés des scènes de dilemmes réussis.");
     }
 }

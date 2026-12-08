@@ -41,6 +41,11 @@ public static class VenusAffectionTests
         V(pont.AppliquerIntrigue(etat, profils, profil, fille, 5, "inconnu", 1) == ResultatAffection.Aucun, "incident inconnu sans effet");
         V(pont.AppliquerIntrigue(etat, profils, profil, fille, 5, incident, -1) == ResultatAffection.Applique && a.affection == 50, "affection d'intrigue sans grossesse");
         V(pont.AppliquerIntrigue(etat, profils, profil, fille, 5, incident, 1) == ResultatAffection.Aucun, "même limite quotidienne entre effets");
+        var sombre = DilemmesGrossesse.ProposerSombre(etat, profils, 6, "a", null, SujetDilemme.Dette);
+        V(sombre != null && pont.AppliquerDilemme(etat, profils, profil, fille, 6, sombre, -1) == ResultatAffection.Applique && a.affection == 49, "dilemme sombre sans grossesse modifie l'affection native");
+        V(pont.AppliquerDilemme(etat, profils, profil, fille, 6, sombre, 1) == ResultatAffection.Aucun, "limite commune quotidienne");
+        V(DilemmesGrossesse.Choisir(etat, profils, 7, sombre.Id, ChoixDilemme.Abuser) && pont.AppliquerDilemme(etat, profils, profil, fille, 7, sombre, -1) == ResultatAffection.Applique && a.affection == 48, "impact natif après choix");
+        V(pont.AppliquerDilemme(etat, profils, profil, fille, 8, sombre, 1) == ResultatAffection.Applique && a.affection == 49, "impact natif en suite");
         V(OllamaDialogues.LireEvaluation("POSITIF") == 1 && OllamaDialogues.LireEvaluation("NEGATIF") == -1 && OllamaDialogues.LireEvaluation("NEUTRE") == 0 && OllamaDialogues.LireEvaluation("POSITIF +100") == 0 && OllamaDialogues.LireEvaluation(null)==0, "classement strict sans valeur arbitraire");
         Console.WriteLine("Tests simulés de l'affection réussis.");
     }
