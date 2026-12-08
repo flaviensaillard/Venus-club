@@ -17,6 +17,14 @@ namespace VenusMod
     }
 
     [Serializable]
+    public sealed class SouvenirDialogue
+    {
+        public int Jour;
+        public string Role;
+        public string Texte;
+    }
+
+    [Serializable]
     public sealed class PersonnageEtat
     {
         public string Identifiant;
@@ -54,6 +62,15 @@ namespace VenusMod
         [OptionalField] public int AmbianceCrecheMod;
         [OptionalField] public int TransfertsEnfants;
         // 0 : tempérament stable proposé ; 1 à 3 : choix du joueur.
+        [OptionalField] public List<SouvenirDialogue> SouvenirsDialogues;
+        public void AjouterSouvenir(int jour, string role, string texte)
+        {
+            if (!Eligible || jour < 0 || (role != "joueur" && role != "fille" && role != "decision") || String.IsNullOrWhiteSpace(texte)) return;
+            if (SouvenirsDialogues == null) SouvenirsDialogues = new List<SouvenirDialogue>();
+            string contenu = texte.Trim();
+            if (contenu.Length > 500) contenu = contenu.Substring(0, 500);
+            SouvenirsDialogues.Add(new SouvenirDialogue { Jour = jour, Role = role, Texte = contenu });
+        }
         [OptionalField] public int TemperamentModCode;
         public TemperamentMod Temperament
         {
@@ -395,6 +412,7 @@ namespace VenusMod
                     (choix == ChoixNaissance.Creche ? "crèche" : "placement") + ". Lactation : cinq jours ; récupération : deux jours. Aucun frais appliqué. " +
                     "Bien-être du mod : " + (nouveauBienEtre - ancienBienEtre >= 0 ? "+" : "") + (nouveauBienEtre - ancienBienEtre) + "."
             });
+            p.AjouterSouvenir(jour, "decision", "Naissance confirmée ; choix : " + (choix == ChoixNaissance.Creche ? "crèche" : "placement") + ".");
             return true;
         }
 
@@ -411,6 +429,7 @@ namespace VenusMod
             p.BienEtreInitialise = true;
             p.DernierSoutienCode = jour + 1;
             p.TempsSoutienMod++;
+            p.AjouterSouvenir(jour, "decision", "Le joueur a proposé son soutien.");
             return true;
         }
 
@@ -474,6 +493,7 @@ namespace VenusMod
                 Jour = jour,
                 Texte = "Interruption enregistrée dans le mod. Aucun coût ni effet sur le bien-être du jeu n'est encore appliqué. Sauvegardez."
             });
+            p.AjouterSouvenir(jour, "decision", "Interruption confirmée dans le mod.");
             return true;
         }
     }

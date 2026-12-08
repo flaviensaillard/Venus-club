@@ -30,6 +30,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private void Awake()
     {
         clubType = Type.GetType("ClubBehaviors, Assembly-CSharp");
+        vue.ConfigurerIA(Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "config", "VenusClubIA"));
         try
         {
             lecture = new VenusMod.LectureJeu(Type.GetType("GMClubData, Assembly-CSharp"), Type.GetType("GMRecruitmentData, Assembly-CSharp"));

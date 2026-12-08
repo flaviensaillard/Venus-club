@@ -34,6 +34,13 @@ mcs -target:library \
   "$SRC/VenusStockage.cs" "$SRC/VenusSession.cs" "$SRC/VenusSauvegardeIntegration.cs" "$SRC/VenusNotifications.cs" \
   "$SRC/VenusSuiviInteractions.cs" "$SRC/VenusEvenementsJeu.cs" "$SRC/VenusGestionEvenements.cs" "$SRC/VenusPontVentes.cs"
 
+# Les fichiers utilisateur ne sont jamais écrasés à une mise à jour.
+IA="$JEU/BepInEx/config/VenusClubIA"
+mkdir -p "$IA"
+for fichier in consignes.txt personnalites.txt; do
+  if [ ! -e "$IA/$fichier" ]; then cp -- "$SRC/ia/$fichier" "$IA/$fichier"; fi
+done
+
 # Sauvegarde et préparation avant de remplacer l'aperçu précédent.
 if [ -f "$DEST" ]; then
   BACKUP="$(mktemp -d "$HOME/venus-apercu-avant-XXXXXX")"

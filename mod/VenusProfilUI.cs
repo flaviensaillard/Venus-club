@@ -23,10 +23,20 @@ namespace VenusMod
         private int scenarioDiscussion = -1, generationDiscussion;
         private readonly object verrouDialogue = new object();
         private string texteOllama;
-        private bool attenteOllama;
+        private bool attenteOllama, reponseAEnregistrer;
+        private string texteJoueur = "";
+        public void ConfigurerIA(string dossier) { ollama.Configurer(dossier); }
+        private void LancerDialogue(ProfilJeu profil, PersonnageEtat personne, int jour, string texte)
+        {
+            int demande;
+            lock (verrouDialogue) { demande = ++generationDiscussion; texteOllama = null; attenteOllama = true; reponseAEnregistrer = false; }
+            ollama.Generer(ScenariosGrossesse.Tous[scenarioDiscussion], profil, personne, jour, texte, delegate(string reponse) {
+                lock (verrouDialogue) { if (generationDiscussion == demande) { texteOllama = reponse; attenteOllama = false; reponseAEnregistrer = reponse != null; } }
+            });
+        }
         private readonly OllamaDialogues ollama = new OllamaDialogues();
         public bool DiscussionOuverte { get { return discussionPersonnage != null; } }
-        public void FermerDiscussion() { discussionPersonnage = null; repliqueDiscussion = null; scenarioDiscussion = -1; lock (verrouDialogue) { generationDiscussion++; texteOllama = null; attenteOllama = false; } }
+        public void FermerDiscussion() { discussionPersonnage = null; repliqueDiscussion = null; scenarioDiscussion = -1; texteJoueur = ""; lock (verrouDialogue) { generationDiscussion++; texteOllama = null; attenteOllama = false; } }
         private string naissancePersonnage;
         private int naissanceDebut = -1, naissanceNumero;
         private string interruptionPersonnage;
@@ -105,7 +115,10 @@ namespace VenusMod
                             p.EnConvalescence(jour) ? "Convalescence : état du mod, travail non bloqué" : p.EnLactation(jour) ? "Lactation" : "Aucun suivi en cours";
                         GUI.Label(new Rect(88, y + 32, 410, 25), statut, normal);
                         if (GUI.Button(new Rect(88, y + 62, 200, 35), "Pilule : " + (p.Contraception ? "oui" : "non"), bouton))
+                        {
                             p.Contraception = !p.Contraception;
+                            p.AjouterSouvenir(jour, "decision", "Pilule : " + (p.Contraception ? "activée" : "désactivée") + ".");
+                        }
                         Notification prochainMessage = Notifications.ProchainMessageSuivi(etat, p.Identifiant);
                         bool messageActif = messageOuvert == p.Identifiant && messageSelectionne != null && etat.Alertes != null && etat.Alertes.Contains(messageSelectionne);
                         if (prochainMessage != null && GUI.Button(new Rect(88, y + 105, 205, 34), messageActif ? "Fermer le message" : prochainMessage.Lue ? "Voir le message" : "Message de suivi !", bouton))
@@ -230,37 +243,61 @@ namespace VenusMod
                         if (GUI.Button(new Rect(105 + colonne * 270, 650 + ligne * 65, 255, 48), ScenariosGrossesse.Tous[i].Titre, bouton))
                         {
                             scenarioDiscussion = i; repliqueDiscussion = null;
-                            int demande;
-                            lock (verrouDialogue) { demande = ++generationDiscussion; texteOllama = null; attenteOllama = true; }
-                            ollama.Generer(ScenariosGrossesse.Tous[i], choisi, personne, delegate(string texte) {
-                                lock (verrouDialogue) { if (generationDiscussion == demande) { texteOllama = texte; attenteOllama = false; } }
-                            });
+                            texteJoueur = "";
+                            LancerDialogue(choisi, personne, jour, null);
                         }
                     }
                     if (GUI.Button(new Rect(1150, 785, 200, 40), "Retour", bouton)) FermerDiscussion();
                     return;
                 }
                 string reponseIA; bool attend;
-                lock (verrouDialogue) { reponseIA = texteOllama; attend = attenteOllama; }
+                bool enregistrer;
+                lock (verrouDialogue) { reponseIA = texteOllama; attend = attenteOllama; enregistrer = reponseAEnregistrer; reponseAEnregistrer = false; }
+                if (enregistrer && reponseIA != null) personne.AjouterSouvenir(jour, "fille", reponseIA);
                 string texteScene = repliqueDiscussion ?? (attend ? "Elle réfléchit…" : reponseIA ?? ScenariosGrossesse.Tous[scenarioDiscussion].Texte);
                 GUI.Label(new Rect(105, 605, 1340, 85), texteScene, normal);
+                if (!attend && reponseIA == null && repliqueDiscussion == null)
+                    GUI.Label(new Rect(105, 680, 850, 25), "Ollama indisponible : texte de secours. Réessayez en envoyant un message.", normal);
+                GUI.SetNextControlName("VenusReponseLibre");
+                texteJoueur = GUI.TextField(new Rect(105, 715, 1000, 38), texteJoueur, 500);
+                bool avantEnvoi = GUI.enabled;
+                try
+                {
+                    GUI.enabled = avantEnvoi && !attend && !String.IsNullOrWhiteSpace(texteJoueur);
+                    if (GUI.Button(new Rect(1120, 715, 210, 38), "Envoyer", bouton))
+                    {
+                        string message = texteJoueur.Trim(); texteJoueur = "";
+                        repliqueDiscussion = null;
+                        // Capture du contexte avant l'ajout : le message n'apparaît qu'une fois dans la requête.
+                        LancerDialogue(choisi, personne, jour, message);
+                        personne.AjouterSouvenir(jour, "joueur", message);
+                    }
+                }
+                finally { GUI.enabled = avantEnvoi; }
                 if (GUI.Button(new Rect(1135, 790, 220, 40), "Autre sujet", bouton))
                 { scenarioDiscussion = -1; repliqueDiscussion = null; lock (verrouDialogue) { generationDiscussion++; texteOllama = null; attenteOllama = false; } }
                 bool precedent = GUI.enabled;
                 try
                 {
-                    GUI.enabled = precedent && etat.PeutSoutenir(personne, jour);
-                    if (GUI.Button(new Rect(105, 710, 380, 48), "On va gérer ça ensemble.", bouton))
-                        if (etat.Soutenir(personne, jour)) repliqueDiscussion = DialogueGrossesse.ReactionSoutien(personne);
+                    GUI.enabled = precedent && !attend && etat.PeutSoutenir(personne, jour);
+                    if (GUI.Button(new Rect(105, 765, 300, 43), "Soutenir (bien-être du mod)", bouton))
+                        if (etat.Soutenir(personne, jour))
+                        {
+                            personne.AjouterSouvenir(jour, "joueur", "Je veux te soutenir.");
+                            repliqueDiscussion = DialogueGrossesse.ReactionSoutien(personne);
+                            personne.AjouterSouvenir(jour, "fille", repliqueDiscussion);
+                        }
                 }
                 finally { GUI.enabled = precedent; }
-                if (GUI.Button(new Rect(505, 710, 410, 48), "Parlons d'une interruption.", bouton))
+                if (GUI.Button(new Rect(420, 765, 340, 43), "Parlons d'une interruption.", bouton))
                 {
+                    personne.AjouterSouvenir(jour, "joueur", "Parlons d'une interruption.");
                     interruptionPersonnage = personne.Identifiant;
                     interruptionDebut = personne.DateDebutGrossesse; interruptionNumero = personne.NumeroGrossesse;
                     FermerDiscussion(); defilement.y = indice * 390;
                 }
-                if (GUI.Button(new Rect(935, 710, 400, 48), "On en reparlera.", bouton)) FermerDiscussion();
+                if (GUI.Button(new Rect(775, 765, 300, 43), "On en reparlera.", bouton))
+                { personne.AjouterSouvenir(jour, "joueur", "On en reparlera."); FermerDiscussion(); }
             }
             finally { GUI.EndGroup(); }
         }
@@ -374,7 +411,8 @@ namespace VenusMod
                                         {
                                             if (GUI.Button(new Rect(0, y + 220, 400, 38), "Confirmer : " + selection, bouton))
                                             {
-                                                Notifications.ResoudreCreche(etat, adultes, bulletin, choixBulletin);
+                                                if (Notifications.ResoudreCreche(etat, adultes, bulletin, choixBulletin))
+                                                    personne.AjouterSouvenir(jour, "decision", "Crèche : " + selection + ".");
                                                 decisionBulletin = null; choixBulletin = 0;
                                             }
                                             if (GUI.Button(new Rect(410, y + 220, 125, 38), "Annuler", bouton)) { decisionBulletin = null; choixBulletin = 0; }
@@ -411,6 +449,7 @@ namespace VenusMod
                                 if (GUI.Button(new Rect(0, y + 310, 390, 34), "Confirmer : un enfant " + cible, bouton))
                                 {
                                     bool reussi = etat.DeplacerEnfant(adultes, personne.Identifiant, transfertDestination.Value);
+                                    if (reussi) personne.AjouterSouvenir(jour, "decision", "Transfert confirmé : un enfant " + cible + ".");
                                     retourTransfertPersonnage = personne.Identifiant;
                                     retourTransfert = reussi ? "Transfert enregistré dans le mod. Sauvegardez." : "Transfert refusé : vérifiez les effectifs et les décisions de crèche en attente.";
                                     transfertPersonnage = null; transfertDestination = null;

@@ -1,0 +1,91 @@
+# Personnalités FICTIVES du mod, modifiables. Une section par dossier exact.
+# Les descriptions ne sont pas des affirmations sur les personnes réelles.
+# Une ou plusieurs lignes sous chaque titre ; aucune section ne modifie les statistiques.
+
+[Alaina Dawson]
+Elle est très réservée et pudique ; elle est très inquiète et cherche à être rassurée.
+
+[Alecia Fox]
+Elle est timide mais curieuse ; elle est prudente et analytique.
+
+[Alex Tanner]
+Elle est posée et sélective ; elle est calme mais attentive aux risques.
+
+[Alice Pink]
+Elle est directe mais discrète ; elle est carpe diem et optimiste.
+
+[Anastasia Knight]
+Elle est très entreprenante ; elle est inquiète derrière son assurance.
+
+[Anjelica]
+Elle est joueuse et sans gêne ; elle est légère mais sensible aux conséquences.
+
+[Baby Bamby]
+Elle est franche et curieuse ; elle est pragmatique et attentive.
+
+[Becky Summers]
+Elle est réservée puis taquine ; elle est anxieuse quand elle manque d’informations.
+
+[Bonnie Rotten]
+Elle est confiante et audacieuse ; elle est impulsive mais protectrice.
+
+[Chloe Cherry]
+Elle est spontanée et entreprenante ; elle est carpe diem, déteste les grands plans.
+
+[Coco Koma]
+Elle est plutôt pudique ; elle est prudente et anxieuse.
+
+[Coco Lovelock]
+Elle est ouverte et charmeuse ; elle est optimiste mais organisée.
+
+[Dolly Little]
+Elle est timide mais sincère ; elle est a besoin de temps avant de choisir.
+
+[Elsa Jean]
+Elle est assurée et très directe ; elle est insouciante mais loyale.
+
+[Gina Valentina]
+Elle est sélective et déterminée ; elle est calme et prévoyante.
+
+[Hannah Hawthorne]
+Elle est réservée et réfléchie ; elle est très anxieuse face à l’incertitude.
+
+[Hannah Hays]
+Elle est chaleureuse et expressive ; elle est optimiste et attachée à la confiance.
+
+[Ivy Aura]
+Elle est audacieuse mais prudente ; elle est prudente malgré ses blagues.
+
+[Jia Lissa]
+Elle est curieuse et volontaire ; elle est curieuse mais préoccupée.
+
+[Juniper Ren]
+Elle est modeste mais décidée ; elle est réfléchie et légèrement inquiète.
+
+[Kimmy Granger]
+Elle est expansive et très entreprenante ; elle est carpe diem et sociable.
+
+[Kylee Reese]
+Elle est taquine et spontanée ; elle est aime improviser mais veut être écoutée.
+
+[Lexi Lore]
+Elle est discrète et chaleureuse ; elle est angoissée par les grands changements.
+
+[Lilith Lee]
+Elle est franche et indépendante ; elle est pragmatique et optimiste.
+
+[Lily Larimar]
+Elle est ouverte mais réfléchie ; elle est réaliste et protectrice.
+
+[Lily Rader]
+Elle est pudique et déterminée ; elle est inquiète mais combative.
+
+[Little Caprice]
+Elle est sûre d’elle et joueuse ; elle est sereine et carpe diem.
+
+[Maria Kazi]
+Elle est très directe et audacieuse ; elle est fière mais inquiète pour l’avenir.
+
+[Piper Perri]
+Elle est espiègle et confiante ; elle est optimiste, sensible aux décisions imposées.
+

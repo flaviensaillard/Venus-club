@@ -23,6 +23,8 @@ public static class VenusStockageTests
             etat.ReglerTarifCreche(225);
             etat.ReglerMontantBonus(250);
             etat.Personnages.Add(new PersonnageEtat { Identifiant = "Kimmy Granger", Age = 18, MajoriteConfirmee = true, Contraception = false, DateDebutGrossesse = 3, GrossesseTest = true, LaitCollecte = 2, CocktailsPrepares = 1, DerniereCollecteCodee = 5, NaissancesFilles = 1, NaissancesGarcons = 2, GrossessesJumelles = 1, BienEtreInitialise = true, BienEtreMod = 65, DernierSoutienCode = 4, TempsSoutienMod = 3, AmbianceCrecheInitialisee = true, AmbianceCrecheMod = 62, TransfertsEnfants = 3, NumeroGrossesse = 7, TemperamentModCode = 2, HistoriqueNaissances = new System.Collections.Generic.List<NaissanceArchive> { new NaissanceArchive { Jour = 4, Enfants = 2, Filles = 1, Garcons = 1, SexeDetaille = true, ChoixInitial = ChoixNaissance.Creche } } });
+            etat.Personnages[0].AjouterSouvenir(4, "joueur", "Je suis là pour toi.");
+            etat.Personnages[0].AjouterSouvenir(4, "decision", "Soutien confirmé.");
             etat.Alertes.Add(new Notification { Cle = "exemple", Personnage = "Kimmy Granger", Texte = "Message de test", Jour = 4, Lue = true, TypeCreche = 2, ChoixCreche = 1, CoutSimuleCreche = 35, VariationAmbianceCreche = 2 });
             depot.Enregistrer("save.sav_1", original, etat);
             var restaure = depot.Charger("save.sav_1", original);
@@ -32,9 +34,10 @@ public static class VenusStockageTests
             Verifier(depot.Charger("save.sav_1", original).DernierJour == 4, "restauration");
             Verifier(File.ReadAllText(Directory.GetFiles(Path.Combine(baseDir, "mod"), "*.json")[0]).Contains("\"Etat\""), "état réellement sérialisé");
             // Ancien fichier : les champs d'inventaire n'existaient pas encore.
+            Verifier(restaure.Personnages[0].SouvenirsDialogues != null && restaure.Personnages[0].SouvenirsDialogues.Count == 2 && restaure.Personnages[0].SouvenirsDialogues[0].Texte == "Je suis là pour toi.", "mémoire par personnage sauvegardée");
             string slot = Directory.GetFiles(Path.Combine(baseDir, "mod"), "*.json")[0];
             string json = File.ReadAllText(slot);
-            string ancien = json.Replace("\"TemperamentModCode\":2", "\"AncienTemperament\":2")
+            string ancien = json.Replace("\"SouvenirsDialogues\":", "\"AncienneMemoire\":").Replace("\"TemperamentModCode\":2", "\"AncienTemperament\":2")
                 .Replace("\"HistoriqueNaissances\":", "\"AncienHistoriqueNaissances\":")
                 .Replace("\"NumeroGrossesse\":7", "\"AncienNumeroGrossesse\":7")
                 .Replace("\"JourBudgetComptabiliseCode\":4", "\"AncienJourComptabilise\":4")
@@ -78,12 +81,18 @@ public static class VenusStockageTests
             Verifier(ancien != json && !ancien.Contains("\"LaitCollecte\"") && !ancien.Contains("\"CocktailsPrepares\"") && !ancien.Contains("\"DerniereCollecteCodee\"") && !ancien.Contains("\"NaissancesFilles\"") && !ancien.Contains("\"NaissancesGarcons\"") && !ancien.Contains("\"GrossessesJumelles\""), "simulation ancienne version");
             File.WriteAllText(slot, ancien);
             var ancienEtat = depot.Charger("save.sav_1", original);
+            Verifier(ancienEtat.Personnages[0].SouvenirsDialogues == null, "ancienne sauvegarde sans mémoire compatible");
             Verifier(!ancienEtat.BonusRevenusActif && !ancienEtat.FraisReelsCrecheActifs && ancienEtat.JourFraisReelsCrecheCode == 0 && ancienEtat.FraisCrechePreleves == 0 && ancienEtat.FraisCrecheNonPreleves == 0 && ancienEtat.JourBudgetCrecheCode == 0 && ancienEtat.CoutCumuleCrecheSimule == 0 && ancienEtat.JoursComptabilisesCreche == 0 && ancienEtat.JourBudgetComptabiliseCode == 0 && ancienEtat.DernierCoutCrecheSimule == 0 && ancienEtat.CoutEvenementsCrecheSimule == 0 && ancienEtat.JourVentesCocktailsCode == 0 && ancienEtat.NombreCocktailsSoir == 0 && ancienEtat.RecettesCocktailsSoir == 0 && ancienEtat.MontantBonus == 100 && ancienEtat.Personnages[0].AmbianceCreche == 50 && ancienEtat.Personnages[0].TransfertsEnfants == 0 && ancienEtat.Personnages[0].NumeroGrossesse == 0 && ancienEtat.Personnages[0].TemperamentModCode == 0 && ancienEtat.Personnages[0].HistoriqueNaissances == null && ancienEtat.Alertes[0].VariationAmbianceCreche == 0 && ancienEtat.Personnages[0].BienEtre == 50 && ancienEtat.Personnages[0].TempsSoutienMod == 0 && ancienEtat.Personnages[0].DernierSoutienCode == 0 && ancienEtat.Alertes[0].TypeCreche == 0 && ancienEtat.Alertes[0].ChoixCreche == 0 && ancienEtat.Alertes[0].CoutSimuleCreche == 0 && ancienEtat.TarifCreche == 100 && ancienEtat.PointsSansPilule == 2000 && ancienEtat.PointsAvecPilule == 50 && ancienEtat.Personnages[0].LaitCollecte == 0 && ancienEtat.Personnages[0].CocktailsPrepares == 0 && ancienEtat.Personnages[0].DerniereCollecteCodee == 0 && ancienEtat.Personnages[0].NaissancesFilles == 0 && ancienEtat.Personnages[0].NaissancesGarcons == 0 && ancienEtat.Personnages[0].GrossessesJumelles == 0 && ancienEtat.Personnages[0].GrossesseTest, "ancien état conservé, inventaire initialisé");
             File.WriteAllText(slot, json);
             etat.DernierJour = 5;
             depot.Enregistrer("save.sav_1", original, etat);
             Verifier(depot.Charger("save.sav_1", original).DernierJour == 5, "remplacement annexe");
             Verifier(depot.Charger("autre", original) == null, "isolation entre slots");
+            var autrePartie = new EtatPartie();
+            autrePartie.Personnages.Add(new PersonnageEtat { Identifiant = "Kimmy Granger", Age = 18, MajoriteConfirmee = true });
+            autrePartie.Personnages[0].AjouterSouvenir(5, "joueur", "Autre partie.");
+            depot.Enregistrer("autre", original, autrePartie);
+            Verifier(depot.Charger("autre", original).Personnages[0].SouvenirsDialogues[0].Texte == "Autre partie." && depot.Charger("save.sav_1", original).Personnages[0].SouvenirsDialogues[0].Texte == "Je suis là pour toi.", "mémoires isolées entre slots");
             File.WriteAllText(original, "nouvelle partie");
             bool refuse = false;
             try { depot.Charger("save.sav_1", original); }
