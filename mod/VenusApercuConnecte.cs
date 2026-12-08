@@ -62,7 +62,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             intriguesVue.ConfigurerImpact(pontAffection, raison => { if (sauvegardes != null) sauvegardes.SuspendreSuivi(raison); Logger.LogWarning(raison); });
         }
         catch (Exception e) { Logger.LogWarning("Effet des réponses sur l'affection indisponible : " + e.Message); }
-        try { bonusRevenus = new VenusMod.BonusRevenusJeu(Type.GetType("GMClubData, Assembly-CSharp")); }
+        try { bonusRevenus = new VenusMod.BonusRevenusJeu(Type.GetType("GMClubData, Assembly-CSharp")); intriguesVue.ConfigurerEconomie(bonusRevenus); }
         catch (Exception e) { Logger.LogWarning("Bonus de revenus indisponible : " + e.Message); }
         try { sauvegardes = new VenusMod.IntegrationSauvegardes(Path.Combine(Application.persistentDataPath, "VenusClubMod")); }
         catch (Exception e) { Logger.LogWarning("Persistance indisponible : " + e.Message); }

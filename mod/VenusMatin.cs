@@ -44,7 +44,9 @@ namespace VenusMod
                 var autres = candidates.FindAll(p => !String.Equals(p.Dossier, victime.Dossier, StringComparison.OrdinalIgnoreCase));
                 temoin = autres[aleatoire.Next(autres.Count)].Dossier;
             }
-            return Intrigues.OuvrirDossier(etat, profils, jour + 1, Noms[aleatoire.Next(Noms.Length)], Traits[aleatoire.Next(Traits.Length)], victime.Dossier, temoin, (NaturePlainte)(1 + aleatoire.Next(6)));
+            string dossier = Intrigues.OuvrirDossier(etat, profils, jour + 1, Noms[aleatoire.Next(Noms.Length)], Traits[aleatoire.Next(Traits.Length)], victime.Dossier, temoin, (NaturePlainte)(1 + aleatoire.Next(6)));
+            if (dossier != null && temoin != null) Intrigues.PreparerAvertissement(etat, profils, jour + 1, dossier);
+            return dossier;
         }
     }
 }

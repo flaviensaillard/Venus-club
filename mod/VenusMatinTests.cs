@@ -15,9 +15,14 @@ public static class VenusMatinTests
         string id = PreparationMatin.FermerSoiree(etat, profils, 3, new Toujours());
         V(id != null && etat.DossiersIntrigues.Count == 1 && etat.DossiersIntrigues[0].JourProchain == 4, "dossier au lendemain de la soirée");
         V(etat.IncidentsIntrigues[0].Personne != etat.IncidentsIntrigues[0].Temoin, "témoin différente");
+        var avertissement = etat.DossiersIntrigues[0];
+        V(avertissement.Etape == EtapeIntrigue.Avertissement, "témoin avertit avant la plainte");
+        V(!Intrigues.Choisir(etat, profils, 4, id, ChoixIntrigue.Ignorer, etat.IncidentsIntrigues[0].Personne), "seule la témoin est la locutrice");
+        V(Intrigues.Choisir(etat, profils, 4, id, ChoixIntrigue.Ignorer, etat.IncidentsIntrigues[0].Temoin) && avertissement.ChoixAvertissement == ChoixIntrigue.Ignorer && avertissement.Etape == EtapeIntrigue.Plainte, "avertissement ignoré enregistré");
+        V(Intrigues.ProchainDossier(etat, 4) == null && Intrigues.ProchainDossier(etat, 5) != null, "plainte reportée au lendemain");
         V(PreparationMatin.FermerSoiree(etat, profils, 3, new Toujours()) == null && etat.DossiersIntrigues.Count == 1, "fermeture doublée ignorée");
         V(PreparationMatin.FermerSoiree(etat, profils, 4, new Toujours()) == null && etat.DossiersIntrigues.Count == 1, "aucun autre dossier tant qu'un dossier reste ouvert");
-        V(Intrigues.ProchainDossier(etat, 3) == null && Intrigues.ProchainDossier(etat, 4) != null, "pas de présentation avant le lendemain");
+        V(Intrigues.ProchainDossier(etat, 3) == null, "pas de présentation avant le lendemain");
         var premier = new EtatPartie { Actif = true }; premier.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true });
         V(PreparationMatin.FermerSoiree(premier, profils, 1, new Jamais()) != null, "première intrigue garantie avec fiche admissible");
         var sans = new EtatPartie { Actif = true }; sans.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true });

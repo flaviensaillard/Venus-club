@@ -6,7 +6,7 @@ namespace VenusMod
 {
     // Bonus limité aux services terminés confirmés par le pont d'interactions.
     // Ne modifie pas l'afflux de clients ni les données de personnages.
-    public sealed class BonusRevenusJeu
+    public sealed class BonusRevenusJeu : IEncaissementProtection
     {
         private readonly FieldInfo argent, revenus, depenses;
         private readonly MethodInfo gagner, depenser;
@@ -45,6 +45,9 @@ namespace VenusMod
                 throw;
             }
         }
+
+        // Réservé au pont transactionnel après confirmation explicite dans la scène.
+        public bool EncaisserProtection() { return Encaisser(TransactionProtection.Montant); }
 
         // Ne permet jamais un solde négatif ; une anomalie bloque toute l'économie du mod.
         internal bool Debiter(int montant)

@@ -223,3 +223,7 @@ Le plugin instancie le pont de fermeture et propose la scène au bureau après `
 ### Proposition fictive par Ollama
 
 Ajout d'une proposition JSON limitée à un nom, un trait, une catégorie contrôlée parmi six et un détail de plainte. La proposition ne contient aucune donnée de partie, n'est appliquée que sur le fil Unity et est rejetée après ouverture de la scène ou changement de session. Secours par listes en cas d'échec. Première intrigue garantie une fois une fiche admissible disponible, suivantes à une chance sur quatre. Tests d'API locale simulée et hors ligne, validation, anti-réécriture, suites simulées et compilation avec stubs ; cohérence sémantique de la prose générée non garantie. Le chantier demeure inachevé.
+
+### Avertissement et transaction de protection
+
+Lorsqu'une témoin est disponible, un avertissement précède désormais la discussion avec la personne concernée ; le choix est conservé chez la témoin. Pour la protection payante, confirmation explicite de 500 $, validation de l'étape et de l'identité, appel économique vérifié, anti-doublon et suspension sur résultat incertain. Ce n'est pas un avertissement avant le premier incident, qui est déjà connu de la témoin. Tests de confirmation/annulation via GUI simulée, économie fictive, débordement, échec après mutation et sauvegarde ; aucune validation dans le jeu. Les sauvegardes ne sont pas atomiques. Voir `docs/chantier-intrigues.md`.

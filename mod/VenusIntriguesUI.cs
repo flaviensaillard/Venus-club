@@ -19,6 +19,10 @@ namespace VenusMod
         private object sourceEvaluation;
         private string incidentEvaluation;
         private PontAffection affection;
+        private IEncaissementProtection economie;
+        private bool confirmationProtection;
+        private string messageProtection;
+        public void ConfigurerEconomie(IEncaissementProtection source) { economie = source; }
         private Action<string> suspendre;
         public void ConfigurerImpact(PontAffection pont, Action<string> suspendreSuivi) { affection = pont; suspendre = suspendreSuivi; }
         private GUIStyle titre, texte, bouton;
@@ -26,7 +30,7 @@ namespace VenusMod
         public void ConfigurerIA(string chemin) { ollama.Configurer(chemin); }
         public void Fermer()
         {
-            session = null; dossierId = null; messageJoueur = "";
+            session = null; dossierId = null; messageJoueur = ""; confirmationProtection = false; messageProtection = null;
             lock (verrou) { generation++; texteGenere = null; attente = false; reponseAEnregistrer = false; evaluationEnAttente = 0; sourceEvaluation = null; incidentEvaluation = null; }
         }
         private static IncidentIntrigue Incident(EtatPartie etat, string id)
@@ -67,10 +71,11 @@ namespace VenusMod
             }
             IncidentIntrigue parle = d.Etape == EtapeIntrigue.SecondePlainte ? Incident(etat, d.IncidentSecond) : initial;
             if (parle == null) return false;
-            ProfilJeu profil = Profil(profils, parle.Personne); PersonnageEtat fiche = Fiche(etat, parle.Personne);
-            if (profil == null || fiche == null || Intrigues.LirePour(etat, profils, jour, parle.Id, parle.Personne) == null) return false;
+            string locutrice = d.Etape == EtapeIntrigue.Avertissement ? initial.Temoin : parle.Personne;
+            ProfilJeu profil = Profil(profils, locutrice); PersonnageEtat fiche = Fiche(etat, locutrice);
+            if (profil == null || fiche == null || Intrigues.LirePour(etat, profils, jour, parle.Id, locutrice) == null) return false;
             Fermer(); session = etat; dossierId = d.Id; d.SceneDejaOuverte = true;
-            if (d.Etape == EtapeIntrigue.Plainte || d.Etape == EtapeIntrigue.SecondePlainte)
+            if (d.Etape == EtapeIntrigue.Plainte || d.Etape == EtapeIntrigue.SecondePlainte || d.Etape == EtapeIntrigue.Avertissement)
             {
                 Lancer(etat, profils, profil, fiche, jour, parle.Id, null);
             }
@@ -107,11 +112,12 @@ namespace VenusMod
             IncidentIntrigue initial = Incident(etat, d.IncidentInitial);
             IncidentIntrigue parle = d.Etape == EtapeIntrigue.SecondePlainte ? Incident(etat, d.IncidentSecond) : initial;
             if (initial == null || parle == null) { Fermer(); return true; }
-            ProfilJeu profil = Profil(profils, parle.Personne);
-            ContexteIncident contexte = Intrigues.LirePour(etat, profils, jour, parle.Id, parle.Personne);
+            string locutrice = d.Etape == EtapeIntrigue.Avertissement ? initial.Temoin : parle.Personne;
+            ProfilJeu profil = Profil(profils, locutrice);
+            ContexteIncident contexte = Intrigues.LirePour(etat, profils, jour, parle.Id, locutrice);
             if (profil == null || contexte == null) { Fermer(); return true; }
             Styles();
-            PersonnageEtat fiche = Fiche(etat, parle.Personne);
+            PersonnageEtat fiche = Fiche(etat, locutrice);
             if (fiche == null || !fiche.Eligible) { Fermer(); return true; }
             string reponseMemorisee = null; int evaluation = 0, jourLu = -1; object sourceLu = null; string incidentLu = null;
             lock (verrou)
@@ -149,9 +155,40 @@ namespace VenusMod
                     replique = "Patron, " + contexte.ClientNom + " veut revenir au club. Après ce que je t'ai dit, qu'est-ce que tu comptes faire ?";
                 else if (d.Etape == EtapeIntrigue.Confrontation)
                     replique = "Patron, je veux revenir sur ce que je t'ai raconté au sujet de " + contexte.ClientNom + ". Tu connaissais ma plainte : explique-moi tes choix.";
-                else replique = Intrigues.TexteSecours(contexte, parle.Personne);
+                else replique = Intrigues.TexteSecours(contexte, locutrice);
             }
             GUI.Label(new Rect(105, 605, 1330, 80), replique ?? "Conversation indisponible.", texte);
+            if (confirmationProtection)
+            {
+                GUI.Label(new Rect(105, 690, 1280, 65), "Accepter " + TransactionProtection.Montant + " $ du client pour le protéger ? Cette décision ajoute cette somme à l'argent du jeu.", texte);
+                bool avant = GUI.enabled;
+                try
+                {
+                    GUI.enabled = avant && economie != null && economie.Disponible;
+                    if (GUI.Button(new Rect(105, 760, 350, 50), "Confirmer le paiement", bouton))
+                    {
+                        ResultatProtection resultat = TransactionProtection.Confirmer(etat, profils, jour, d, economie);
+                        if (resultat == ResultatProtection.Incertain)
+                        {
+                            if (suspendre != null) suspendre("paiement du client non confirmé.");
+                            Fermer(); return true;
+                        }
+                        if (resultat == ResultatProtection.Effectue)
+                        {
+                            fiche.AjouterSouvenir(jour, "decision", "Le patron a accepté " + TransactionProtection.Montant + " $ pour protéger le client.");
+                            if (affection != null && affection.AppliquerIntrigue(etat, profils, profil, fiche, jour, parle.Id, -1) == ResultatAffection.Incertain && suspendre != null)
+                                suspendre("affection d'intrigue non confirmée.");
+                            Fermer(); return true;
+                        }
+                        confirmationProtection = false; messageProtection = "Paiement refusé : aucune transaction confirmée.";
+                    }
+                }
+                finally { GUI.enabled = avant; }
+                if (GUI.Button(new Rect(490, 760, 350, 50), "Annuler", bouton)) confirmationProtection = false;
+                if (economie == null || !economie.Disponible) GUI.Label(new Rect(860, 760, 500, 50), "Économie indisponible : paiement impossible.", texte);
+                return false;
+            }
+            if (!String.IsNullOrEmpty(messageProtection)) GUI.Label(new Rect(800, 800, 570, 30), messageProtection, texte);
             bool enAttente; lock (verrou) { enAttente = attente; }
             messageJoueur = GUI.TextField(new Rect(105, 688, 1030, 34), messageJoueur, 500);
             bool ancienActif = GUI.enabled;
@@ -167,10 +204,15 @@ namespace VenusMod
             }
             finally { GUI.enabled = ancienActif; }
             ChoixIntrigue[] choix; string[] libelles;
-            if (d.Etape == EtapeIntrigue.RetourClient)
+            if (d.Etape == EtapeIntrigue.Avertissement)
+            {
+                choix = new[] { ChoixIntrigue.Ecouter, ChoixIntrigue.Ignorer };
+                libelles = new[] { "Prendre son avertissement au sérieux", "Ignorer son avertissement" };
+            }
+            else if (d.Etape == EtapeIntrigue.RetourClient)
             {
                 choix = new[] { ChoixIntrigue.InterdireRetour, ChoixIntrigue.AccepterRetour, ChoixIntrigue.ProtegerContrePaiement };
-                libelles = new[] { "Lui interdire le club", "Le laisser revenir", "Le protéger contre paiement\n(paiement non raccordé)" };
+                libelles = new[] { "Lui interdire le club", "Le laisser revenir", "Le protéger contre paiement" };
             }
             else if (d.Etape == EtapeIntrigue.Confrontation)
             {
@@ -185,7 +227,8 @@ namespace VenusMod
             for (int i = 0; i < choix.Length; i++)
                 if (GUI.Button(new Rect(105 + i * 440, 730, 410, 60), libelles[i], bouton))
                 {
-                    if (!Intrigues.Choisir(etat, profils, jour, d.Id, choix[i], parle.Personne)) return false;
+                    if (choix[i] == ChoixIntrigue.ProtegerContrePaiement) { confirmationProtection = true; messageProtection = null; return false; }
+                    if (!Intrigues.Choisir(etat, profils, jour, d.Id, choix[i], locutrice)) return false;
                     fiche.AjouterSouvenir(jour, "decision", libelles[i].Replace("\n", " "));
                     int impact = (choix[i] == ChoixIntrigue.Soutenir || choix[i] == ChoixIntrigue.InterdireRetour || choix[i] == ChoixIntrigue.Ecouter) ? 1 : -1;
                     if (affection != null && affection.AppliquerIntrigue(etat, profils, profil, fiche, jour, parle.Id, impact) == ResultatAffection.Incertain)

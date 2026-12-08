@@ -43,7 +43,7 @@ namespace VenusMod
         public DecisionPlainte DecisionConnue;
     }
 
-    public enum EtapeIntrigue { Plainte = 1, RetourClient = 2, SecondePlainte = 3, Confrontation = 4, Terminee = 5 }
+    public enum EtapeIntrigue { Plainte = 1, RetourClient = 2, SecondePlainte = 3, Confrontation = 4, Terminee = 5, Avertissement = 6 }
     public enum ChoixIntrigue { Soutenir = 1, Ignorer = 2, Couvrir = 3, InterdireRetour = 4, AccepterRetour = 5, ProtegerContrePaiement = 6, Ecouter = 7, Diviser = 8 }
     [Serializable]
     public sealed class DossierIntrigue
@@ -52,8 +52,10 @@ namespace VenusMod
         public int JourProchain, DernierChoixJour;
         public EtapeIntrigue Etape;
         public ChoixIntrigue ChoixInitial, ChoixRetour, ChoixSecond, ChoixFinal;
+        [OptionalField] public ChoixIntrigue ChoixAvertissement;
         [OptionalField] public bool SceneDejaOuverte;
         [OptionalField] public bool PropositionIAAppliquee;
+        [OptionalField] public int PaiementProtection;
     }
 
     [DataContract]
@@ -199,8 +201,19 @@ namespace VenusMod
         {
             if (!EtatValide(etat, jour) || etat.DossiersIntrigues == null) return null;
             foreach (DossierIntrigue d in etat.DossiersIntrigues)
-                if (d != null && d.JourProchain <= jour && d.Etape >= EtapeIntrigue.Plainte && d.Etape < EtapeIntrigue.Terminee && Dossier(etat, d.Id) == d) return d;
+                if (d != null && d.JourProchain <= jour && (d.Etape == EtapeIntrigue.Plainte || d.Etape == EtapeIntrigue.RetourClient || d.Etape == EtapeIntrigue.SecondePlainte || d.Etape == EtapeIntrigue.Confrontation || d.Etape == EtapeIntrigue.Avertissement) && Dossier(etat, d.Id) == d) return d;
             return null;
+        }
+        // La témoin rapporte un avertissement avant l'entretien avec la personne concernée.
+        // L'événement initial représente une plainte fictive déjà connue de cette témoin.
+        public static bool PreparerAvertissement(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId)
+        {
+            if (!EtatValide(etat, jour)) return false;
+            DossierIntrigue d = Dossier(etat, dossierId);
+            IncidentIntrigue initial = d == null ? null : Incident(etat, d.IncidentInitial);
+            if (d == null || d.Etape != EtapeIntrigue.Plainte || d.SceneDejaOuverte || initial == null || String.IsNullOrEmpty(initial.Temoin) ||
+                Intrigues.LirePour(etat, profils, jour, initial.Id, initial.Temoin) == null) return false;
+            d.Etape = EtapeIntrigue.Avertissement; return true;
         }
         private static bool TextePropositionValide(string texte, int max)
         {
@@ -218,7 +231,7 @@ namespace VenusMod
         {
             if (!EtatValide(etat, jour) || !PropositionValide(proposition)) return false;
             DossierIntrigue d = Dossier(etat, dossierId);
-            if (d == null || d.Etape != EtapeIntrigue.Plainte || d.SceneDejaOuverte || d.PropositionIAAppliquee || d.ChoixInitial != 0) return false;
+            if (d == null || (d.Etape != EtapeIntrigue.Plainte && d.Etape != EtapeIntrigue.Avertissement) || d.SceneDejaOuverte || d.PropositionIAAppliquee || d.ChoixInitial != 0) return false;
             IncidentIntrigue incident = Incident(etat, d.IncidentInitial);
             if (incident == null || incident.Decision != DecisionPlainte.Aucune || !String.IsNullOrEmpty(incident.Narration)) return false;
             ClientIntrigue client = Client(etat, incident.ClientId);
@@ -249,12 +262,41 @@ namespace VenusMod
         }
         public static bool Choisir(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId, ChoixIntrigue choix, string secondePersonne)
         {
+            // Le choix payant ne peut passer que par la transaction confirmée.
+            if (choix == ChoixIntrigue.ProtegerContrePaiement) return false;
+            return ChoisirInterne(etat, profils, jour, dossierId, choix, secondePersonne);
+        }
+        internal static bool PeutProtegerContrePaiement(EtatPartie etat, IList<ProfilJeu> profils, int jour, DossierIntrigue d)
+        {
+            if (!EtatValide(etat, jour) || jour >= Int32.MaxValue - 1 || d == null || Dossier(etat, d.Id) != d ||
+                ProchainDossier(etat, jour) != d || d.Etape != EtapeIntrigue.RetourClient ||
+                jour < d.JourProchain || jour <= d.DernierChoixJour || d.ChoixRetour != 0 || d.PaiementProtection != 0) return false;
+            IncidentIntrigue initial = Incident(etat, d.IncidentInitial);
+            return initial != null && Client(etat, initial.ClientId) != null && PersonneValide(etat, profils, initial.Personne) &&
+                LirePour(etat, profils, jour, initial.Id, initial.Personne) != null;
+        }
+        internal static bool ChoisirProtectionPayee(EtatPartie etat, IList<ProfilJeu> profils, int jour, DossierIntrigue d)
+        {
+            if (!PeutProtegerContrePaiement(etat, profils, jour, d)) return false;
+            if (!ChoisirInterne(etat, profils, jour, d.Id, ChoixIntrigue.ProtegerContrePaiement, null)) return false;
+            d.PaiementProtection = TransactionProtection.Montant;
+            return true;
+        }
+        private static bool ChoisirInterne(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId, ChoixIntrigue choix, string secondePersonne)
+        {
             if (!EtatValide(etat, jour)) return false;
             DossierIntrigue d = Dossier(etat, dossierId);
             if (d == null || jour < d.JourProchain || jour <= d.DernierChoixJour || jour >= Int32.MaxValue - 1) return false;
             IncidentIntrigue initial = Incident(etat, d.IncidentInitial);
             if (initial == null || Client(etat, initial.ClientId) == null || !PersonneValide(etat, profils, initial.Personne)) return false;
-            if (d.Etape == EtapeIntrigue.Plainte)
+            if (d.Etape == EtapeIntrigue.Avertissement)
+            {
+                if ((choix != ChoixIntrigue.Ecouter && choix != ChoixIntrigue.Ignorer) || String.IsNullOrEmpty(initial.Temoin) ||
+                    !String.Equals(initial.Temoin, secondePersonne, StringComparison.OrdinalIgnoreCase) ||
+                    LirePour(etat, profils, jour, initial.Id, initial.Temoin) == null) return false;
+                d.ChoixAvertissement = choix; d.Etape = EtapeIntrigue.Plainte;
+            }
+            else if (d.Etape == EtapeIntrigue.Plainte)
             {
                 DecisionPlainte decision = choix == ChoixIntrigue.Soutenir ? DecisionPlainte.Soutenir : choix == ChoixIntrigue.Ignorer ? DecisionPlainte.Ignorer : choix == ChoixIntrigue.Couvrir ? DecisionPlainte.Etouffer : DecisionPlainte.Aucune;
                 if (decision == DecisionPlainte.Aucune || !Decider(etat, profils, jour, initial.Id, decision)) return false;
@@ -332,4 +374,27 @@ namespace VenusMod
             i.Narration = narration.Trim(); return true;
         }
     }
+    public interface IEncaissementProtection
+    {
+        bool Disponible { get; }
+        // false garantit l'absence de mutation ; une exception signifie résultat incertain.
+        bool EncaisserProtection();
+    }
+    public enum ResultatProtection { Refuse, Effectue, Incertain }
+    public static class TransactionProtection
+    {
+        public const int Montant = 500;
+        public static ResultatProtection Confirmer(EtatPartie etat, IList<ProfilJeu> profils, int jour, DossierIntrigue dossier, IEncaissementProtection economie)
+        {
+            if (economie == null || !economie.Disponible || !Intrigues.PeutProtegerContrePaiement(etat, profils, jour, dossier)) return ResultatProtection.Refuse;
+            try
+            {
+                if (!economie.EncaisserProtection()) return ResultatProtection.Refuse;
+                // Après une mutation économique, tout résultat autre que succès est incertain.
+                return Intrigues.ChoisirProtectionPayee(etat, profils, jour, dossier) ? ResultatProtection.Effectue : ResultatProtection.Incertain;
+            }
+            catch (Exception) { return ResultatProtection.Incertain; }
+        }
+    }
+
 }

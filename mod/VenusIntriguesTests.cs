@@ -35,7 +35,8 @@ public static class VenusIntriguesTests
         V(!Intrigues.Choisir(histoire, profils, 4, dossier, ChoixIntrigue.AccepterRetour, null), "choix impossible refusé");
         V(Intrigues.Choisir(histoire, profils, 4, dossier, ChoixIntrigue.Couvrir, null), "plainte couverte");
         V(Intrigues.ProchainDossier(histoire, 4) == null && !Intrigues.Choisir(histoire, profils, 4, dossier, ChoixIntrigue.ProtegerContrePaiement, null), "une étape par jour");
-        V(Intrigues.Choisir(histoire, profils, 5, dossier, ChoixIntrigue.ProtegerContrePaiement, null), "client protégé");
+        V(!Intrigues.Choisir(histoire, profils, 5, dossier, ChoixIntrigue.ProtegerContrePaiement, null), "pas de protection payante sans transaction");
+        V(Intrigues.ChoisirProtectionPayee(histoire, profils, 5, histoire.DossiersIntrigues[0]), "progression interne après paiement");
         V(!Intrigues.Choisir(histoire, profils, 6, dossier, ChoixIntrigue.Ignorer, "a"), "seconde personne distincte");
         V(!Intrigues.PreparerSecondePlainte(histoire, profils, 5, dossier, "c") && !Intrigues.PreparerSecondePlainte(histoire, profils, 6, dossier, "a"), "préparation au bon moment avec une autre adulte");
         V(Intrigues.PreparerSecondePlainte(histoire, profils, 6, dossier, "c") && !Intrigues.PreparerSecondePlainte(histoire, profils, 6, dossier, "b"), "seconde plainte préparée une seule fois avant choix");
@@ -65,7 +66,7 @@ public static class VenusIntriguesTests
             string save = Path.Combine(dir, "save"); File.WriteAllText(save, "jeu"); var stock = new Stockage(Path.Combine(dir, "mod")); stock.Enregistrer("save", save, etat);
             stock.Enregistrer("histoire", save, histoire);
             var histoireRelue = stock.Charger("histoire", save);
-            V(histoireRelue.DossiersIntrigues[0].Etape == EtapeIntrigue.Terminee && histoireRelue.DossiersIntrigues[0].ChoixRetour == ChoixIntrigue.ProtegerContrePaiement && Intrigues.LirePour(histoireRelue, profils, 7, suivi.IncidentInitial, "c").DecisionConnue == DecisionPlainte.Etouffer, "étapes et choix conservés après rechargement");
+            V(histoireRelue.DossiersIntrigues[0].Etape == EtapeIntrigue.Terminee && histoireRelue.DossiersIntrigues[0].ChoixRetour == ChoixIntrigue.ProtegerContrePaiement && histoireRelue.DossiersIntrigues[0].PaiementProtection == 500 && Intrigues.LirePour(histoireRelue, profils, 7, suivi.IncidentInitial, "c").DecisionConnue == DecisionPlainte.Etouffer, "étapes et choix conservés après rechargement");
             var lu = stock.Charger("save", save); var contexte = Intrigues.LirePour(lu, profils, 2, incident, "c");
             V(contexte != null && contexte.ClientNom == "Client fictif" && contexte.DecisionConnue == DecisionPlainte.Etouffer && lu.IncidentsIntrigues[0].Narration == "Texte fictif.", "persistance et identité du client");
             var autre = new EtatPartie { Actif = true }; autre.Personnages.Add(Fiche("a")); stock.Enregistrer("autre", save, autre);
