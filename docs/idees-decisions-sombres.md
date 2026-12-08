@@ -15,8 +15,19 @@ Ces idées ont été proposées pendant la conception ; elles ne sont **pas impl
 6. **Dette fabriquée** : faire payer à la fille des frais gonflés ou injustifiés, puis prétendre qu'elle doit travailler pour les rembourser. Elle peut contester ou chercher de l'aide.
 7. **Secret monnayé** : apprendre une information intime et menacer de la divulguer à un client ou à une collègue pour obtenir son silence ou sa coopération.
 8. **Dossier manipulé** : cacher une demande de repos ou falsifier un rapport pour faire croire qu'elle a accepté une décision. Une contradiction ultérieure peut révéler le mensonge.
-9. **Diviser pour régner** : accorder une faveur à une fille à condition qu'elle dénonce une collègue ou relaie une version mensongère. Les deux peuvent confronter le patron.
+9. **Diviser pour régner** *(plébiscité par le joueur)* : accorder une faveur à une fille à condition qu'elle dénonce une collègue ou relaie une version mensongère. Les deux peuvent confronter le patron.
 10. **Aide conditionnelle** : suspendre une aide promise au moment où elle en dépend, puis imposer des conditions professionnelles plus dures pour la rétablir.
 11. **Dissimuler la vérité** : cacher à une fille qu'une décision a déjà été prise, la laisser faire des projets, puis révéler la vérité au moment le plus utile pour le patron.
 
 Ces pistes sont des choix narratifs fictifs, pas des consignes ou des validations techniques. Les conséquences peuvent inclure méfiance durable, confrontation et perte d'affection ; elles ne sont pas garanties par le jeu actuel.
+
+## Pistes criminelles supplémentaires proposées
+
+12. **Confiscation de documents** : retenir les papiers d'une employée adulte pour l'empêcher de partir ; elle peut chercher de l'aide et demander leur restitution.
+13. **Surveillance secrète** : recueillir des informations privées au club et les utiliser pour intimider les employées ; une découverte peut déclencher une confrontation collective.
+14. **Rapport falsifié** : modifier un rapport d'incident pour accuser une employée adulte à la place du patron. Une collègue peut avoir vu la scène et contredire cette version.
+15. **Complicité achetée** : promettre une promotion ou de l'argent à une employée adulte pour qu'elle couvre une décision illégale ; ses loyautés et ses souvenirs peuvent évoluer.
+16. **Achat du silence** : offrir de l'argent à une personne lésée en échange de son silence ou menacer de lui retirer son aide si elle parle. La personne reste libre de refuser et peut se confier à une collègue.
+17. **Registres truqués** : faire porter à une employée adulte la responsabilité d'une irrégularité financière du club. Le patron choisit entre la couvrir et sacrifier sa confiance pour se protéger.
+
+Ce sont uniquement des propositions narratives fictives, sans réalisation ni test ; leurs conséquences et leur faisabilité restent à concevoir.
