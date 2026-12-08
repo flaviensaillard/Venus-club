@@ -11,6 +11,8 @@ run() {
   mcs -nologo -r:System.Runtime.Serialization -main:"$test" -out:"$TMP/$test.exe" "${BASE[@]}" "$@"
   mono "$TMP/$test.exe"
 }
+run VenusPontMatinTests "$SRC/VenusPontMatin.cs" "$SRC/VenusPontMatinTests.cs"
+run VenusMatinTests "$SRC/VenusMatin.cs" "$SRC/VenusMatinTests.cs"
 run VenusIntriguesTests "$SRC/VenusStockage.cs" "$SRC/VenusIntriguesTests.cs"
 run VenusEtatTests "$SRC/VenusEtatTests.cs"
 run VenusNotificationsTests "$SRC/VenusNotificationsTests.cs"

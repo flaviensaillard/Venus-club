@@ -121,6 +121,7 @@ namespace VenusMod
         [OptionalField] public List<IncidentIntrigue> IncidentsIntrigues;
         [OptionalField] public List<SavoirIntrigue> SavoirsIntrigues;
         [OptionalField] public List<DossierIntrigue> DossiersIntrigues;
+        [OptionalField] public int DerniereSoireeIntrigueCode;
         // Opt-in séparé, désactivé pour les parties existantes.
         [OptionalField] public bool BonusRevenusActif;
         // Bilan de la dernière soirée : code = jour de vente + 1, 0 = aucune vente.

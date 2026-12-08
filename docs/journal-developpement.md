@@ -207,3 +207,7 @@ Voir `docs/chantier-intrigues.md` : ajout d'un modèle persistant facultatif pou
 ### Ébauche de progression des intrigues
 
 Ajout d'un moteur hors jeu pour une branche plainte → retour → deuxième plainte → confrontation, choix persistés et transfert explicite de connaissances, avec tests de progression et rechargement. Aucun appel du jeu ou de l'interface, et aucun paiement ou impact natif. Le reste du chantier reste nécessaire avant un essai jouable ; voir `docs/chantier-intrigues.md`.
+
+### Préparation de la fermeture
+
+Ajout d'un pont Harmony sur `EndBoothGame` et d'un planificateur de dossiers fictifs du lendemain, tests simulés de déduplication et de fermeture. Le pont n'est pas instancié tant que les scènes ne sont pas raccordées ; les données existantes et le jeu ne sont pas modifiés automatiquement par cette tranche. Voir `docs/chantier-intrigues.md`.

@@ -37,6 +37,8 @@ public static class VenusIntriguesTests
         V(Intrigues.ProchainDossier(histoire, 4) == null && !Intrigues.Choisir(histoire, profils, 4, dossier, ChoixIntrigue.ProtegerContrePaiement, null), "une étape par jour");
         V(Intrigues.Choisir(histoire, profils, 5, dossier, ChoixIntrigue.ProtegerContrePaiement, null), "client protégé");
         V(!Intrigues.Choisir(histoire, profils, 6, dossier, ChoixIntrigue.Ignorer, "a"), "seconde personne distincte");
+        V(!Intrigues.PreparerSecondePlainte(histoire, profils, 5, dossier, "c") && !Intrigues.PreparerSecondePlainte(histoire, profils, 6, dossier, "a"), "préparation au bon moment avec une autre adulte");
+        V(Intrigues.PreparerSecondePlainte(histoire, profils, 6, dossier, "c") && !Intrigues.PreparerSecondePlainte(histoire, profils, 6, dossier, "b"), "seconde plainte préparée une seule fois avant choix");
         V(Intrigues.Choisir(histoire, profils, 6, dossier, ChoixIntrigue.Ignorer, "c"), "seconde plainte");
         var suivi = histoire.DossiersIntrigues[0];
         V(Intrigues.LirePour(histoire, profils, 6, suivi.IncidentInitial, "c") == null, "pas de mémoire croisée avant échange");

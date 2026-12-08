@@ -196,6 +196,20 @@ namespace VenusMod
                 if (s != null && s.IncidentId == incident && String.Equals(s.Personne, personne, StringComparison.OrdinalIgnoreCase)) n++;
             return n;
         }
+        // Prépare la seconde plainte avant son affichage, pas au moment du choix.
+        // L'appelant doit être au lendemain du retour autorisé et choisir une adulte distincte.
+        public static bool PreparerSecondePlainte(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId, string secondePersonne)
+        {
+            if (!EtatValide(etat, jour)) return false;
+            DossierIntrigue d = Dossier(etat, dossierId);
+            if (d == null || d.Etape != EtapeIntrigue.SecondePlainte || jour < d.JourProchain || jour <= d.DernierChoixJour || !String.IsNullOrEmpty(d.IncidentSecond)) return false;
+            IncidentIntrigue initial = Incident(etat, d.IncidentInitial);
+            if (initial == null || Client(etat, initial.ClientId) == null || !PersonneValide(etat, profils, initial.Personne) ||
+                String.Equals(initial.Personne, secondePersonne, StringComparison.OrdinalIgnoreCase) || !PersonneValide(etat, profils, secondePersonne)) return false;
+            string second = Signaler(etat, profils, jour, initial.ClientId, secondePersonne, null, NaturePlainte.Agression);
+            if (second == null) return false;
+            d.IncidentSecond = second; return true;
+        }
         public static bool Choisir(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId, ChoixIntrigue choix, string secondePersonne)
         {
             if (!EtatValide(etat, jour)) return false;
@@ -217,12 +231,13 @@ namespace VenusMod
             else if (d.Etape == EtapeIntrigue.SecondePlainte)
             {
                 if (choix != ChoixIntrigue.Soutenir && choix != ChoixIntrigue.Ignorer && choix != ChoixIntrigue.Couvrir) return false;
-                if (String.Equals(initial.Personne, secondePersonne, StringComparison.OrdinalIgnoreCase) || !PersonneValide(etat, profils, secondePersonne)) return false;
-                string second = Signaler(etat, profils, jour, initial.ClientId, secondePersonne, null, NaturePlainte.Agression);
-                if (second == null) return false;
+                IncidentIntrigue second = Incident(etat, d.IncidentSecond);
+                if (second == null || !String.Equals(second.ClientId, initial.ClientId, StringComparison.Ordinal) ||
+                    !String.Equals(second.Personne, secondePersonne, StringComparison.OrdinalIgnoreCase) ||
+                    String.Equals(initial.Personne, second.Personne, StringComparison.OrdinalIgnoreCase) || !PersonneValide(etat, profils, second.Personne)) return false;
                 DecisionPlainte decision = choix == ChoixIntrigue.Soutenir ? DecisionPlainte.Soutenir : choix == ChoixIntrigue.Ignorer ? DecisionPlainte.Ignorer : DecisionPlainte.Etouffer;
-                if (!Decider(etat, profils, jour, second, decision)) return false;
-                d.IncidentSecond = second; d.ChoixSecond = choix; d.Etape = EtapeIntrigue.Confrontation;
+                if (!Decider(etat, profils, jour, second.Id, decision)) return false;
+                d.ChoixSecond = choix; d.Etape = EtapeIntrigue.Confrontation;
             }
             else if (d.Etape == EtapeIntrigue.Confrontation)
             {

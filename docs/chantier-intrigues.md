@@ -21,6 +21,12 @@ Un premier moteur de progression a été ajouté à `VenusIntrigues.cs` : plaint
 
 Ce moteur n'est pas encore appelé par l'interface ou le jeu : il ne déclenche aucun événement de lui-même et ne constitue pas une intrigue jouable.
 
+## Préparation de la fermeture
+
+`VenusPontMatin.cs` prépare un hook sur `BoothGameBehavior.EndBoothGame`, distinct de `PassADay` (qui peut être appelé sans soirée en cabine). `PreparationMatin.FermerSoiree` prépare éventuellement un dossier fictif pour le lendemain, au maximum un dossier inachevé, avec déduplication par jour, sans rattrapage et avec contrôle des adultes. Le choix du client et de la nature utilise pour l'instant des listes et un tirage internes, pas Ollama. La sélection se limite aux adultes recrutées ayant déjà une fiche de suivi ; elle ne prouve pas leur présence pendant cette soirée. Ce sont des incidents inventés par le mod, non des faits observés.
+
+**Le hook n'est pas activé dans le plugin** : cela évite de créer en secret des intrigues tant que l'écran et le déroulement ne sont pas prêts. Tests du planificateur et du hook simulé ; aucun test réel de Harmony ou du jeu. Le marqueur n'est durable qu'après sauvegarde du slot actif et reste soumis aux limites de synchronisation des sauvegardes.
+
 ## Ce qui reste à construire
 
 Il n'y a pour l'instant **ni création automatique de clients et d'incidents par Ollama**, ni raccordement à une soirée, ni file du matin, ni écran du bureau pour ces intrigues, ni actions réelles ou raccordement de la progression des scénarios retenus. Les données et la génération de répliques existent sous forme de fondations testées hors jeu, pas comme une fonctionnalité jouable.
