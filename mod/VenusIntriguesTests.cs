@@ -1,0 +1,54 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using VenusMod;
+public static class VenusIntriguesTests
+{
+    static void V(bool ok, string m) { if (!ok) throw new Exception(m); }
+    static ProfilJeu Profil(string id, int age = 24) { return new ProfilJeu { Dossier = id, Age = age, Source = new object() }; }
+    static PersonnageEtat Fiche(string id) { return new PersonnageEtat { Identifiant = id, Age = 24, MajoriteConfirmee = true }; }
+    public static void Main()
+    {
+        var etat = new EtatPartie { Actif = true }; var profils = new List<ProfilJeu> { Profil("a"), Profil("b"), Profil("c") };
+        etat.Personnages.Add(Fiche("a")); etat.Personnages.Add(Fiche("b")); etat.Personnages.Add(Fiche("c"));
+        string client = Intrigues.AjouterClient(etat, 2, "Client fictif", "influent");
+        V(client != null && Intrigues.AjouterClient(etat, 2, "", "test") == null, "client stable avec identité validée");
+        V(Intrigues.Signaler(etat, profils, 2, client, "a", "a", NaturePlainte.Menaces) == null, "témoin distincte");
+        profils[1].Age = 17; V(Intrigues.Signaler(etat, profils, 2, client, "a", "b", NaturePlainte.Menaces) == null, "témoin mineure exclue"); profils[1].Age = 24;
+        profils.Add(Profil("A")); V(Intrigues.Signaler(etat, profils, 2, client, "a", null, NaturePlainte.Menaces) == null, "identité ambiguë exclue"); profils.RemoveAt(3);
+        V(Intrigues.Signaler(etat, profils, 2, "inconnu", "a", null, NaturePlainte.Menaces) == null, "client inexistant exclu");
+        string incident = Intrigues.Signaler(etat, profils, 2, client, "a", "b", NaturePlainte.Menaces);
+        V(incident != null && Intrigues.LirePour(etat, profils, 2, incident, "a") != null && Intrigues.LirePour(etat, profils, 2, incident, "b") != null, "personne et témoin connaissent l'incident");
+        V(Intrigues.TexteSecours(Intrigues.LirePour(etat, profils, 2, incident, "a"), "a").Contains("menacée") && Intrigues.TexteSecours(Intrigues.LirePour(etat, profils, 2, incident, "b"), "b").Contains("menaces signalées"), "secours adapté au rôle et aux faits");
+        V(Intrigues.LirePour(etat, profils, 2, incident, "c") == null, "personne extérieure ne connaît pas l'incident");
+        V(!Intrigues.Transmettre(etat, profils, 2, incident, "c", "a"), "source non informée exclue");
+        V(Intrigues.Decider(etat, profils, 2, incident, DecisionPlainte.Etouffer) && !Intrigues.Decider(etat, profils, 2, incident, DecisionPlainte.Soutenir), "choix unique");
+        V(Intrigues.LirePour(etat, profils, 2, incident, "a").DecisionConnue == DecisionPlainte.Etouffer && Intrigues.LirePour(etat, profils, 2, incident, "b").DecisionConnue == DecisionPlainte.Aucune, "connaissance de la décision séparée");
+        V(Intrigues.Transmettre(etat, profils, 2, incident, "b", "c") && Intrigues.LirePour(etat, profils, 2, incident, "c").DecisionConnue == DecisionPlainte.Aucune, "témoin ne transmet pas ce qu'elle ignore");
+        V(Intrigues.Transmettre(etat, profils, 2, incident, "a", "c") && Intrigues.LirePour(etat, profils, 2, incident, "c").DecisionConnue == DecisionPlainte.Etouffer, "transmission volontaire d'une décision connue");
+        V(Intrigues.EnregistrerNarration(etat, 2, incident, "Texte fictif.") && !Intrigues.EnregistrerNarration(etat, 2, incident, "autre"), "narration une seule fois");
+        etat.Actif = false; V(Intrigues.LirePour(etat, profils, 2, incident, "a") == null && Intrigues.AjouterClient(etat, 2, "x", "y") == null, "suivi suspendu"); etat.Actif = true;
+        etat.DernierJour = 3; V(Intrigues.LirePour(etat, profils, 2, incident, "a") == null, "jour antérieur refusé"); etat.DernierJour = -1;
+        string dir = Path.Combine(Path.GetTempPath(), "venus-intrigues-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
+        try
+        {
+            string save = Path.Combine(dir, "save"); File.WriteAllText(save, "jeu"); var stock = new Stockage(Path.Combine(dir, "mod")); stock.Enregistrer("save", save, etat);
+            var lu = stock.Charger("save", save); var contexte = Intrigues.LirePour(lu, profils, 2, incident, "c");
+            V(contexte != null && contexte.ClientNom == "Client fictif" && contexte.DecisionConnue == DecisionPlainte.Etouffer && lu.IncidentsIntrigues[0].Narration == "Texte fictif.", "persistance et identité du client");
+            var autre = new EtatPartie { Actif = true }; autre.Personnages.Add(Fiche("a")); stock.Enregistrer("autre", save, autre);
+            V(Intrigues.LirePour(stock.Charger("autre", save), profils, 2, incident, "a") == null, "isolement entre parties");
+            foreach (string chemin in Directory.GetFiles(Path.Combine(dir, "mod"), "*.json"))
+            {
+                string json = File.ReadAllText(chemin);
+                string ancien = json.Replace("\"ClientsIntrigues\":", "\"AncienClientsIntrigues\":")
+                    .Replace("\"IncidentsIntrigues\":", "\"AncienIncidentsIntrigues\":")
+                    .Replace("\"SavoirsIntrigues\":", "\"AncienSavoirsIntrigues\":");
+                File.WriteAllText(chemin, ancien);
+            }
+            var ancienEtat = stock.Charger("save", save);
+            V(ancienEtat.ClientsIntrigues == null && ancienEtat.IncidentsIntrigues == null && ancienEtat.SavoirsIntrigues == null, "ancienne sauvegarde sans champs d'intrigue compatible");
+        }
+        finally { Directory.Delete(dir, true); }
+        Console.WriteLine("Tests des fondations d'intrigues réussis.");
+    }
+}

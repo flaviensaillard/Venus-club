@@ -1,0 +1,38 @@
+// À utiliser avec l'API locale simulée de tests-ollama-intrigues.py, ou hors ligne.
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using VenusMod;
+public static class VenusOllamaIntriguesTests
+{
+    static void V(bool ok, string m) { if (!ok) throw new Exception(m); }
+    public static void Main(string[] args)
+    {
+        var e = new EtatPartie { Actif = true };
+        var a = new ProfilJeu { Dossier = "a", Nom = "Alice", Age = 24, Source = new object() };
+        var b = new ProfilJeu { Dossier = "b", Nom = "Béa", Age = 25, Source = new object() };
+        var c = new ProfilJeu { Dossier = "c", Nom = "Chloé", Age = 25, Source = new object() };
+        var profils = new List<ProfilJeu> { a, b, c };
+        var fa = new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true };
+        var fb = new PersonnageEtat { Identifiant = "b", Age = 25, MajoriteConfirmee = true };
+        var fc = new PersonnageEtat { Identifiant = "c", Age = 25, MajoriteConfirmee = true };
+        e.Personnages.Add(fa); e.Personnages.Add(fb); e.Personnages.Add(fc);
+        fa.AjouterSouvenir(1, "joueur", "souvenir privé alice"); fb.AjouterSouvenir(1, "joueur", "souvenir privé béa");
+        string client = Intrigues.AjouterClient(e, 2, "Client fictif", "influent");
+        string incident = Intrigues.Signaler(e, profils, 2, client, "a", "b", NaturePlainte.Menaces);
+        V(Intrigues.Decider(e, profils, 2, incident, DecisionPlainte.Etouffer), "décision initiale");
+        var ia = new OllamaDialogues(); ia.Configurer(Environment.GetEnvironmentVariable("VENUS_TEST_IA"));
+        foreach (var couple in new[] { new { p = a, f = fa }, new { p = b, f = fb } })
+        {
+            string texte = "attente"; var signal = new ManualResetEvent(false);
+            ia.GenererIncident(e, profils, couple.p, couple.f, 2, incident, t => { texte = t; signal.Set(); });
+            V(signal.WaitOne(20000), "réponse dans le délai");
+            V(args.Length > 0 && args[0] == "offline" ? texte == null : texte == "Réponse simulée.", "réponse ou secours hors ligne");
+        }
+        int appels = 0; string nonAutorise = "attente";
+        ia.GenererIncident(e, profils, c, fc, 2, incident, t => { appels++; nonAutorise = t; });
+        V(appels == 1 && nonAutorise == null, "personnage non informé n'obtient pas de contexte");
+        V(e.IncidentsIntrigues[0].Narration == null && e.IncidentsIntrigues[0].Decision == DecisionPlainte.Etouffer, "IA ne modifie aucun fait");
+        Console.WriteLine("Tests Ollama des intrigues réussis.");
+    }
+}

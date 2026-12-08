@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+
+namespace VenusMod
+{
+    // Données fictives propres au mod : ne représentent pas un client natif du jeu.
+    [Serializable]
+    public sealed class ClientIntrigue
+    {
+        public string Id;
+        public string Nom;
+        public string Trait;
+    }
+    public enum NaturePlainte { RefusIgnore = 1, Menaces = 2, Agression = 3 }
+    public enum DecisionPlainte { Aucune = 0, Soutenir = 1, Ignorer = 2, Etouffer = 3 }
+    [Serializable]
+    public sealed class IncidentIntrigue
+    {
+        public string Id;
+        public string ClientId;
+        public string Personne;
+        public string Temoin;
+        public int Jour;
+        public NaturePlainte Nature;
+        public DecisionPlainte Decision;
+        // Texte d'ambiance, non autoritatif : les faits structurés restent la référence.
+        public string Narration;
+    }
+    [Serializable]
+    public sealed class SavoirIntrigue
+    {
+        public string Personne;
+        public string IncidentId;
+        public bool ConnaitDecision;
+    }
+    public sealed class ContexteIncident
+    {
+        public string IncidentId, ClientNom, ClientTrait, Personne;
+        public int Jour;
+        public NaturePlainte Nature;
+        public DecisionPlainte DecisionConnue;
+    }
+
+    public static class Intrigues
+    {
+        private static bool TexteValide(string s, int max) { return !String.IsNullOrWhiteSpace(s) && s.Trim().Length <= max && s.IndexOf('\0') < 0; }
+        private static bool EtatValide(EtatPartie e, int jour)
+        {
+            return e != null && e.Actif && jour >= 0 && jour < Int32.MaxValue && (e.DernierJour < 0 || jour >= e.DernierJour);
+        }
+        // Vérifie l'identité unique dans la liste revalidée et la fiche persistée.
+        private static bool PersonneValide(EtatPartie etat, IList<ProfilJeu> profils, string id)
+        {
+            if (profils == null || etat.Personnages == null || !TexteValide(id, 200)) return false;
+            int profilsTrouves = 0, fichesTrouvees = 0;
+            foreach (ProfilJeu p in profils)
+                if (p != null && String.Equals(p.Dossier, id, StringComparison.OrdinalIgnoreCase))
+                { if (p.Age < 18 || p.Source == null) return false; profilsTrouves++; }
+            foreach (PersonnageEtat p in etat.Personnages)
+                if (p != null && String.Equals(p.Identifiant, id, StringComparison.OrdinalIgnoreCase))
+                { if (!p.Eligible) return false; fichesTrouvees++; }
+            return profilsTrouves == 1 && fichesTrouvees == 1;
+        }
+        private static ClientIntrigue Client(EtatPartie etat, string id)
+        {
+            if (etat.ClientsIntrigues == null || !TexteValide(id, 80)) return null;
+            ClientIntrigue trouve = null;
+            foreach (ClientIntrigue c in etat.ClientsIntrigues)
+                if (c != null && String.Equals(c.Id, id, StringComparison.Ordinal)) { if (trouve != null) return null; trouve = c; }
+            return trouve;
+        }
+        private static IncidentIntrigue Incident(EtatPartie etat, string id)
+        {
+            if (etat.IncidentsIntrigues == null || !TexteValide(id, 80)) return null;
+            IncidentIntrigue trouve = null;
+            foreach (IncidentIntrigue i in etat.IncidentsIntrigues)
+                if (i != null && String.Equals(i.Id, id, StringComparison.Ordinal)) { if (trouve != null) return null; trouve = i; }
+            return trouve;
+        }
+        public static string AjouterClient(EtatPartie etat, int jour, string nom, string trait)
+        {
+            if (!EtatValide(etat, jour) || !TexteValide(nom, 80) || !TexteValide(trait, 300)) return null;
+            if (etat.ClientsIntrigues == null) etat.ClientsIntrigues = new List<ClientIntrigue>();
+            var client = new ClientIntrigue { Id = Guid.NewGuid().ToString("N"), Nom = nom.Trim(), Trait = trait.Trim() };
+            etat.ClientsIntrigues.Add(client);
+            return client.Id;
+        }
+        // Créer uniquement à partir d'un scénario déclaré par le mod, jamais d'une interaction de jeu supposée.
+        public static string Signaler(EtatPartie etat, IList<ProfilJeu> profils, int jour, string clientId, string personne, string temoin, NaturePlainte nature)
+        {
+            if (!EtatValide(etat, jour) || Client(etat, clientId) == null || !PersonneValide(etat, profils, personne) ||
+                !Enum.IsDefined(typeof(NaturePlainte), nature)) return null;
+            if (!String.IsNullOrEmpty(temoin) && (String.Equals(personne, temoin, StringComparison.OrdinalIgnoreCase) || !PersonneValide(etat, profils, temoin))) return null;
+            if (etat.IncidentsIntrigues == null) etat.IncidentsIntrigues = new List<IncidentIntrigue>();
+            if (etat.SavoirsIntrigues == null) etat.SavoirsIntrigues = new List<SavoirIntrigue>();
+            var i = new IncidentIntrigue { Id = Guid.NewGuid().ToString("N"), ClientId = clientId, Personne = personne, Temoin = temoin, Jour = jour, Nature = nature };
+            etat.IncidentsIntrigues.Add(i);
+            etat.SavoirsIntrigues.Add(new SavoirIntrigue { Personne = personne, IncidentId = i.Id });
+            if (!String.IsNullOrEmpty(temoin)) etat.SavoirsIntrigues.Add(new SavoirIntrigue { Personne = temoin, IncidentId = i.Id });
+            return i.Id;
+        }
+        public static bool Decider(EtatPartie etat, IList<ProfilJeu> profils, int jour, string incidentId, DecisionPlainte decision)
+        {
+            if (!EtatValide(etat, jour) || (decision != DecisionPlainte.Soutenir && decision != DecisionPlainte.Ignorer && decision != DecisionPlainte.Etouffer)) return false;
+            IncidentIntrigue i = Incident(etat, incidentId);
+            if (i == null || i.Decision != DecisionPlainte.Aucune || jour < i.Jour || !PersonneValide(etat, profils, i.Personne) || Client(etat, i.ClientId) == null) return false;
+            if (etat.SavoirsIntrigues == null) return false;
+            SavoirIntrigue personne = null;
+            foreach (SavoirIntrigue savoir in etat.SavoirsIntrigues)
+                if (savoir != null && savoir.IncidentId == i.Id && String.Equals(savoir.Personne, i.Personne, StringComparison.OrdinalIgnoreCase))
+                { if (personne != null) return false; personne = savoir; }
+            if (personne == null) return false;
+            i.Decision = decision;
+            // La personne concernée connaît le choix annoncé ; une témoin ne l'apprend pas automatiquement.
+            personne.ConnaitDecision = true;
+            return true;
+        }
+        // Transmission volontaire d'une connaissance, seulement entre deux adultes revalidées.
+        public static bool Transmettre(EtatPartie etat, IList<ProfilJeu> profils, int jour, string incidentId, string source, string destinataire)
+        {
+            if (!EtatValide(etat, jour) || String.Equals(source, destinataire, StringComparison.OrdinalIgnoreCase) ||
+                !PersonneValide(etat, profils, source) || !PersonneValide(etat, profils, destinataire)) return false;
+            IncidentIntrigue i = Incident(etat, incidentId);
+            if (i == null || jour < i.Jour || Client(etat, i.ClientId) == null || etat.SavoirsIntrigues == null) return false;
+            SavoirIntrigue s = null, d = null;
+            foreach (SavoirIntrigue item in etat.SavoirsIntrigues)
+            {
+                if (item == null || item.IncidentId != incidentId) continue;
+                if (String.Equals(item.Personne, source, StringComparison.OrdinalIgnoreCase)) { if (s != null) return false; s = item; }
+                if (String.Equals(item.Personne, destinataire, StringComparison.OrdinalIgnoreCase)) { if (d != null) return false; d = item; }
+            }
+            if (s == null) return false;
+            if (d == null) { d = new SavoirIntrigue { Personne = destinataire, IncidentId = incidentId }; etat.SavoirsIntrigues.Add(d); }
+            d.ConnaitDecision = d.ConnaitDecision || s.ConnaitDecision;
+            return true;
+        }
+        public static ContexteIncident LirePour(EtatPartie etat, IList<ProfilJeu> profils, int jour, string incidentId, string personne)
+        {
+            if (!EtatValide(etat, jour) || !PersonneValide(etat, profils, personne) || etat.SavoirsIntrigues == null) return null;
+            IncidentIntrigue i = Incident(etat, incidentId); if (i == null || jour < i.Jour) return null;
+            ClientIntrigue c = Client(etat, i.ClientId);
+            if (c == null || !TexteValide(c.Nom, 80) || !TexteValide(c.Trait, 300) || !Enum.IsDefined(typeof(NaturePlainte), i.Nature) ||
+                !Enum.IsDefined(typeof(DecisionPlainte), i.Decision)) return null;
+            SavoirIntrigue savoir = null;
+            foreach (SavoirIntrigue s in etat.SavoirsIntrigues)
+                if (s != null && s.IncidentId == i.Id && String.Equals(s.Personne, personne, StringComparison.OrdinalIgnoreCase))
+                { if (savoir != null) return null; savoir = s; }
+            if (savoir == null) return null;
+            return new ContexteIncident { IncidentId = i.Id, ClientNom = c.Nom, ClientTrait = c.Trait, Personne = i.Personne,
+                Jour = i.Jour, Nature = i.Nature, DecisionConnue = savoir.ConnaitDecision ? i.Decision : DecisionPlainte.Aucune };
+        }
+        // Texte de secours construit à partir des seules données structurées, sans action automatique.
+        public static string TexteSecours(ContexteIncident contexte, string locutrice)
+        {
+            if (contexte == null || !TexteValide(locutrice, 200) || !TexteValide(contexte.ClientNom, 80)) return null;
+            bool concerne = String.Equals(contexte.Personne, locutrice, StringComparison.OrdinalIgnoreCase);
+            if (contexte.Nature == NaturePlainte.RefusIgnore)
+                return concerne ? "Patron, " + contexte.ClientNom + " a ignoré mon refus. On doit en parler." : "Patron, il faut qu'on parle du refus ignoré par " + contexte.ClientNom + ".";
+            if (contexte.Nature == NaturePlainte.Menaces)
+                return concerne ? "Patron, " + contexte.ClientNom + " m'a menacée au club. Je veux que tu m'écoutes." : "Patron, je veux te parler des menaces signalées au sujet de " + contexte.ClientNom + ".";
+            if (contexte.Nature == NaturePlainte.Agression)
+                return concerne ? "Patron, j'accuse " + contexte.ClientNom + " de m'avoir agressée au club. Je veux que tu m'écoutes." : "Patron, il faut parler de l'accusation contre " + contexte.ClientNom + ".";
+            return null;
+        }
+        public static bool EnregistrerNarration(EtatPartie etat, int jour, string incidentId, string narration)
+        {
+            if (!EtatValide(etat, jour) || !TexteValide(narration, 500)) return false;
+            IncidentIntrigue i = Incident(etat, incidentId);
+            if (i == null || jour < i.Jour || !String.IsNullOrEmpty(i.Narration)) return false;
+            i.Narration = narration.Trim(); return true;
+        }
+    }
+}

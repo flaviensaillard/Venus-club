@@ -1,0 +1,24 @@
+# Chantier des intrigues : jeu et Ollama
+
+## Exploration concrète
+
+Dans l'assembly 9.5.0.1, `BoothGameBehavior.EndBoothGame` appelle `StaticFunctions.PassADay(true, true)` : le jour change, une autosauvegarde est demandée, puis la scène du club est chargée. Le planning peut appeler la même méthode sans soirée de cabine : l'incrément du jour, ou `comeFromWork` seul, ne suffit donc pas à prouver une soirée. `ClubBehaviors.DisplayRecap` enregistre un dialogue natif ; `dayRecapOver` est mis à vrai à sa fin. Ces points d'accroche sont candidats, pas encore raccordés aux nouvelles intrigues ni vérifiés en jeu.
+
+La classe `Client` observée contient type, préférences et état de cabine, sans identifiant personnel persistant démontré. Le pont existant ne sait pas détecter une agression et ne doit pas déduire une agression d'une prestation normale. Les nouveaux clients et incidents sont des éléments narratifs fictifs du mod, distincts des clients natifs.
+
+Ollama est déjà contacté en local avec `/api/tags` puis `/api/generate`, le modèle choisi dans `modele.txt` ou le premier disponible. Il ne conserve pas à lui seul une mémoire fiable entre appels : le mod doit transmettre à chaque requête un contexte sélectionné et conserver lui-même les faits et choix. L'API est asynchrone ; aucune sortie générée n'est une commande de jeu. La machine du joueur et le modèle réel restent à tester.
+
+## Première tranche commencée
+
+- `VenusIntrigues.cs` contient les structures persistables : client fictif avec identifiant stable, incident déclaré avec nature bornée, fille concernée, éventuelle témoin et décision du patron. Trois types de plainte ont un texte de secours adapté au club ; ce n'est pas un détecteur d'agression.
+- Les connaissances sont enregistrées séparément par fille. La personne et la témoin désignée connaissent l'incident ; seule la personne concernée apprend automatiquement la décision annoncée. Une transmission entre deux filles est une opération distincte, contrôlée et sans transfert de ce que la source ignore. Les profils sont revalidés majeurs et uniques.
+- La méthode Ollama `GenererIncident` ne transmet que le contexte autorisé de la locutrice, sa mémoire et sa personnalité. Elle produit une réplique bornée, sans modifier les faits ou statistiques ; des textes de secours existent. Le modèle peut néanmoins inventer ou contredire des éléments dans sa prose : les consignes ne constituent pas une garantie.
+- Les nouvelles données sont facultatives dans l'état annexe du slot. Les tests simulent un serveur local Ollama, vérifient l'isolement des connaissances, l'absence de requête pour une fille non informée, la compatibilité d'anciens JSON et la persistance entre slots. Compilation contre les références Unity du jeu avec stubs BepInEx/Harmony ; pas de lancement en jeu ni avec le modèle réel.
+
+## Ce qui reste à construire
+
+Il n'y a pour l'instant **ni création automatique de clients et d'incidents par Ollama**, ni raccordement à une soirée, ni file du matin, ni écran du bureau pour ces intrigues, ni actions réelles ou progression des scénarios retenus. Les données et la génération de répliques existent sous forme de fondations testées hors jeu, pas comme une fonctionnalité jouable.
+
+À prévoir : création et validation de propositions d'incidents et de clients (avec secours), horodatage et déduplication d'une nuit vraiment observée, présentation après le rapport natif sans interférence, file persistée, choix et suites (« client protégé », récidive, alliée, retour de bâton), propagation explicite des connaissances et actions de jeu strictement bornées. Une réponse générée peut être affichée comme dialogue, jamais interprétée comme une décision validée.
+
+L'autosauvegarde du jeu précède les choix du matin et, sur un autre slot, ne reçoit pas automatiquement l'état annexe du mod. Les sauvegardes ne sont pas atomiques : aucun mécanisme n'assure encore la reprise exacte d'une intrigue après crash ou rechargement d'autosave. Essayer seulement sur une copie lorsque la fonctionnalité sera prête.

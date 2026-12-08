@@ -116,6 +116,10 @@ namespace VenusMod
     public sealed class EtatPartie
     {
         public bool Actif;
+        // Intrigues fictives : champs facultatifs pour les anciennes parties.
+        [OptionalField] public List<ClientIntrigue> ClientsIntrigues;
+        [OptionalField] public List<IncidentIntrigue> IncidentsIntrigues;
+        [OptionalField] public List<SavoirIntrigue> SavoirsIntrigues;
         // Opt-in séparé, désactivé pour les parties existantes.
         [OptionalField] public bool BonusRevenusActif;
         // Bilan de la dernière soirée : code = jour de vente + 1, 0 = aucune vente.

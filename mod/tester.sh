@@ -5,12 +5,13 @@ SRC="$(cd -- "$(dirname -- "$0")" && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 command -v mcs >/dev/null && command -v mono >/dev/null || { echo "Mono et mcs sont requis." >&2; exit 1; }
-BASE=("$SRC/VenusEtat.cs" "$SRC/VenusNotifications.cs" "$SRC/VenusLectureJeu.cs")
+BASE=("$SRC/VenusEtat.cs" "$SRC/VenusIntrigues.cs" "$SRC/VenusNotifications.cs" "$SRC/VenusLectureJeu.cs")
 run() {
   local test="$1"; shift
   mcs -nologo -r:System.Runtime.Serialization -main:"$test" -out:"$TMP/$test.exe" "${BASE[@]}" "$@"
   mono "$TMP/$test.exe"
 }
+run VenusIntriguesTests "$SRC/VenusStockage.cs" "$SRC/VenusIntriguesTests.cs"
 run VenusEtatTests "$SRC/VenusEtatTests.cs"
 run VenusNotificationsTests "$SRC/VenusNotificationsTests.cs"
 run VenusLectureJeuTests "$SRC/VenusLectureJeuTests.cs"
