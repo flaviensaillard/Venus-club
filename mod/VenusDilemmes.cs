@@ -18,6 +18,7 @@ namespace VenusMod
         public ChoixDilemme PremierChoix, ChoixFinal;
         [OptionalField] public int AideVersee;
         [OptionalField] public int PaiementSilence;
+        [OptionalField] public int DettePrelevee;
     }
     public static class DilemmesGrossesse
     {
@@ -157,7 +158,8 @@ namespace VenusMod
         {
             DilemmeGrossesse d = Trouver(e, id); PersonnageEtat p; ProfilJeu profil;
             if (!Disponible(e, profils, jour, d) || !Contexte(e, profils, jour, d.Personne, out p, out profil) || choix == ChoixDilemme.AideAccordee ||
-                (d.Sujet == SujetDilemme.Silence && d.Phase == PhaseDilemme.Initial && choix == ChoixDilemme.Abuser && !paiementConfirme)) return false;
+                ((d.Sujet == SujetDilemme.Silence || d.Sujet == SujetDilemme.Dette) && d.Phase == PhaseDilemme.Initial && choix == ChoixDilemme.Abuser && !paiementConfirme) ||
+                (d.Sujet == SujetDilemme.Dette && d.Phase == PhaseDilemme.Suite && choix == ChoixDilemme.Reparer && !paiementConfirme)) return false;
             string souvenir = null; int variation = 0; bool suite = false;
             if (d.Sujet == SujetDilemme.Repos && d.Phase == PhaseDilemme.Initial)
             {
@@ -198,12 +200,14 @@ namespace VenusMod
                 {
                     souvenir = choix == ChoixDilemme.Respecter ? HistoiresSombres.SouvenirRespect(d.Sujet) : HistoiresSombres.SouvenirAbus(d.Sujet);
                     variation = choix == ChoixDilemme.Respecter ? 3 : -7;
+                    if (d.Sujet == SujetDilemme.Documents) p.PapiersRetenus = choix == ChoixDilemme.Abuser;
                     suite = choix == ChoixDilemme.Abuser;
                 }
                 else if (d.Phase == PhaseDilemme.Suite && (choix == ChoixDilemme.Reparer || choix == ChoixDilemme.Persister))
                 {
                     souvenir = choix == ChoixDilemme.Reparer ? HistoiresSombres.SouvenirReparation(d.Sujet) : HistoiresSombres.SouvenirPersistance(d.Sujet);
                     variation = choix == ChoixDilemme.Reparer ? 3 : -5;
+                    if (d.Sujet == SujetDilemme.Documents && choix == ChoixDilemme.Reparer) p.PapiersRetenus = false;
                     // La collègue n'apprend les faits qu'au moment de la confrontation et si elle est vérifiable.
                     if (!String.IsNullOrEmpty(d.Collegue))
                     {
@@ -220,6 +224,37 @@ namespace VenusMod
             if (d.Phase == PhaseDilemme.Initial) d.PremierChoix = choix; else d.ChoixFinal = choix;
             d.Phase = suite ? PhaseDilemme.Suite : PhaseDilemme.Termine; d.DernierChoixJour = jour; d.JourProchain = jour + 1;
             return true;
+        }
+        // Le contrôle ne s'applique qu'à la personne exacte, adulte et recrutée.
+        public static bool DocumentsRetenus(EtatPartie e, IList<ProfilJeu> profils, int jour, object source)
+        {
+            if (source == null || profils == null) return false;
+            ProfilJeu trouve = null;
+            foreach (var p in profils) if (p != null && Object.ReferenceEquals(p.Source, source)) { if (trouve != null) return false; trouve = p; }
+            PersonnageEtat fiche; ProfilJeu confirme;
+            return trouve != null && Contexte(e, profils, jour, trouve.Dossier, out fiche, out confirme) && Object.ReferenceEquals(confirme.Source, source) && fiche.PapiersRetenus;
+        }
+        public static bool RendreDocuments(EtatPartie e, IList<ProfilJeu> profils, int jour, string id)
+        {
+            PersonnageEtat fiche; ProfilJeu profil;
+            if (!Contexte(e, profils, jour, id, out fiche, out profil) || !fiche.PapiersRetenus) return false;
+            fiche.PapiersRetenus = false;
+            fiche.AjouterSouvenir(jour, "decision", "Le patron a rendu les documents retenus.");
+            return true;
+        }
+        internal static bool PeutPreleverDette(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d)
+        { return Disponible(e, profils, jour, d) && d.Sujet == SujetDilemme.Dette && d.Phase == PhaseDilemme.Initial && d.PremierChoix == 0 && d.DettePrelevee == 0; }
+        internal static bool EnregistrerDette(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d)
+        {
+            if (!PeutPreleverDette(e, profils, jour, d) || !ChoisirInterne(e, profils, jour, d.Id, ChoixDilemme.Abuser, true)) return false;
+            d.DettePrelevee = TransactionAide.Montant; return true;
+        }
+        internal static bool PeutRembourserDette(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d)
+        { return Disponible(e, profils, jour, d) && d.Sujet == SujetDilemme.Dette && d.Phase == PhaseDilemme.Suite && d.DettePrelevee == TransactionAide.Montant; }
+        internal static bool EnregistrerRemboursement(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d)
+        {
+            if (!PeutRembourserDette(e, profils, jour, d) || !ChoisirInterne(e, profils, jour, d.Id, ChoixDilemme.Reparer, true)) return false;
+            d.DettePrelevee = 0; return true;
         }
         internal static bool PeutPayerSilence(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d)
         { return Disponible(e, profils, jour, d) && d.Sujet == SujetDilemme.Silence && d.Phase == PhaseDilemme.Initial && d.PremierChoix == 0 && d.PaiementSilence == 0; }
@@ -241,17 +276,31 @@ namespace VenusMod
             return true;
         }
     }
-    public interface IDepenseAide { bool DisponibleAide { get; } bool VerserAide(); }
+    public interface IDepenseAide { bool DisponibleAide { get; } bool VerserAide(object personne); bool PreleverDette(object personne); }
     public enum ResultatAide { Refuse, Effectue, Incertain }
     public static class TransactionAide
     {
         public const int Montant = 200;
+        public static ResultatAide ConfirmerDette(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d, IDepenseAide economie, bool remboursement)
+        {
+            if (economie == null || !economie.DisponibleAide || !(remboursement ? DilemmesGrossesse.PeutRembourserDette(e, profils, jour, d) : DilemmesGrossesse.PeutPreleverDette(e, profils, jour, d))) return ResultatAide.Refuse;
+            try
+            {
+                ProfilJeu personne = null;
+                foreach (var p in profils) if (p != null && String.Equals(p.Dossier, d.Personne, StringComparison.OrdinalIgnoreCase)) { if (personne != null) return ResultatAide.Refuse; personne = p; }
+                if (personne == null || personne.Source == null || !(remboursement ? economie.VerserAide(personne.Source) : economie.PreleverDette(personne.Source))) return ResultatAide.Refuse;
+                return (remboursement ? DilemmesGrossesse.EnregistrerRemboursement(e, profils, jour, d) : DilemmesGrossesse.EnregistrerDette(e, profils, jour, d)) ? ResultatAide.Effectue : ResultatAide.Incertain;
+            }
+            catch (Exception) { return ResultatAide.Incertain; }
+        }
         public static ResultatAide ConfirmerSilence(EtatPartie e, IList<ProfilJeu> profils, int jour, DilemmeGrossesse d, IDepenseAide economie)
         {
             if (economie == null || !economie.DisponibleAide || !DilemmesGrossesse.PeutPayerSilence(e, profils, jour, d)) return ResultatAide.Refuse;
             try
             {
-                if (!economie.VerserAide()) return ResultatAide.Refuse;
+                ProfilJeu destinataire = null;
+                foreach (var p in profils) if (p != null && String.Equals(p.Dossier, d.Personne, StringComparison.OrdinalIgnoreCase)) { if (destinataire != null) return ResultatAide.Refuse; destinataire = p; }
+                if (destinataire == null || destinataire.Source == null || !economie.VerserAide(destinataire.Source)) return ResultatAide.Refuse;
                 return DilemmesGrossesse.EnregistrerPaiementSilence(e, profils, jour, d) ? ResultatAide.Effectue : ResultatAide.Incertain;
             }
             catch (Exception) { return ResultatAide.Incertain; }
@@ -261,7 +310,9 @@ namespace VenusMod
             if (economie == null || !economie.DisponibleAide || !DilemmesGrossesse.PeutVerserAide(e, profils, jour, d)) return ResultatAide.Refuse;
             try
             {
-                if (!economie.VerserAide()) return ResultatAide.Refuse;
+                ProfilJeu destinataire = null;
+                foreach (var p in profils) if (p != null && String.Equals(p.Dossier, d.Personne, StringComparison.OrdinalIgnoreCase)) { if (destinataire != null) return ResultatAide.Refuse; destinataire = p; }
+                if (destinataire == null || destinataire.Source == null || !economie.VerserAide(destinataire.Source)) return ResultatAide.Refuse;
                 return DilemmesGrossesse.EnregistrerAide(e, profils, jour, d) ? ResultatAide.Effectue : ResultatAide.Incertain;
             }
             catch (Exception) { return ResultatAide.Incertain; }
@@ -274,13 +325,13 @@ namespace VenusMod
         {
             switch (sujet)
             {
-                case SujetDilemme.Dette: return new[] { "Des frais injustifiés figurent sur son compte. Elle conteste cette dette et refuse qu’on lui impose des services pour la rembourser.", "Ces frais sont bidons, patron. Tu ne vas pas me faire bosser pour une dette que tu as inventée.", "Annuler les frais contestés", "Maintenir la dette fabriquée", "Le patron a annulé des frais contestés.", "Le patron a maintenu des frais injustifiés et réclamé du travail pour une dette fabriquée." };
+                case SujetDilemme.Dette: return new[] { "Des frais injustifiés figurent sur son compte. Elle conteste cette dette et refuse qu’on lui impose des services pour la rembourser.", "Ces frais sont bidons, patron. Tu ne vas pas me faire bosser pour une dette que tu as inventée.", "Annuler les frais contestés", "Prélever 200 $ de frais fabriqués", "Le patron a annulé des frais contestés.", "Le patron a prélevé 200 $ de frais injustifiés sur l’argent de l’employée." };
                 case SujetDilemme.Secret: return new[] { "Le patron connaît un secret intime. Elle demande qu’il reste privé et peut refuser le chantage.", "Ce que tu sais de moi ne regarde ni les clients ni les autres. Ne te sers pas de ça contre moi.", "Garder son secret", "Menacer de révéler son secret", "Le patron a accepté de garder son secret.", "Le patron a menacé de révéler un secret intime pour obtenir sa coopération." };
                 case SujetDilemme.Dossier: return new[] { "Une demande de repos a été modifiée dans un dossier fictif. Elle conteste la version qui prétend qu’elle a accepté.", "Ce dossier raconte n’importe quoi. Je n’ai jamais accepté de renoncer à mon repos.", "Corriger le dossier", "Maintenir le dossier falsifié", "Le patron a corrigé la demande de repos.", "Le patron a maintenu un dossier falsifié prétendant qu’elle avait accepté." };
                 case SujetDilemme.Diviser: return new[] { "Le patron propose une faveur à une employée adulte si elle accuse une collègue ou relaie un mensonge. Elle peut refuser et la prévenir.", "Tu veux que je balance une collègue pour avoir ta faveur ? Tu me prends vraiment pour qui ?", "Renoncer au marché", "Exiger une accusation mensongère", "Le patron a renoncé à opposer les collègues.", "Le patron a proposé une faveur en échange d’une accusation mensongère contre une collègue." };
                 case SujetDilemme.AideConditionnelle: return new[] { "Une aide évoquée dans une discussion fictive est remise en question. Le patron envisage de la subordonner à des conditions professionnelles.", "Tu m’as laissé compter sur cette aide. Maintenant tu veux changer les règles ?", "Renoncer aux conditions", "Imposer les conditions", "Le patron a renoncé à conditionner son aide évoquée.", "Le patron a suspendu une aide évoquée pour imposer des conditions professionnelles." };
                 case SujetDilemme.Dissimuler: return new[] { "Le patron a déjà envisagé une décision concernant son planning, sans la lui communiquer. Elle demande la vérité avant de faire des projets.", "Dis-moi franchement si tu as déjà prévu autre chose pour mon planning.", "Dire la vérité", "Laisser croire que rien ne change", "Le patron a expliqué son intention concernant le planning.", "Le patron a caché son intention concernant le planning et l’a laissée faire des projets." };
-                case SujetDilemme.Documents: return new[] { "Elle demande la restitution de ses papiers, retenus dans cette histoire fictive. Elle peut chercher de l’aide et partir.", "Mes papiers, patron. Tu n’as aucun droit de les garder.", "Rendre les papiers", "Refuser de les rendre", "Le patron a rendu les papiers.", "Le patron a refusé de rendre les papiers de l’employée." };
+                case SujetDilemme.Documents: return new[] { "Elle demande la restitution de ses papiers, retenus dans cette histoire fictive. Elle peut chercher de l’aide et partir.", "Mes papiers, patron. Tu n’as aucun droit de les garder.", "Rendre les papiers", "Retenir les papiers (bloque le départ)", "Le patron a rendu les papiers.", "Le patron a retenu les papiers et bloqué le départ de l’employée." };
                 case SujetDilemme.Surveillance: return new[] { "Elle soupçonne une surveillance privée au club et demande des explications. Elle peut en parler aux autres.", "J’ai remarqué des choses bizarres. Tu nous surveilles en douce, patron ?", "Renoncer à la surveillance", "Utiliser les informations pour intimider", "Le patron a renoncé à la surveillance privée fictive.", "Le patron a utilisé des informations privées pour intimider une employée." };
                 case SujetDilemme.Rapport: return new[] { "Un incident fictif a eu un témoin adulte. Le patron peut assumer ou falsifier le rapport pour accuser une employée.", "Ta version de l’incident me fait porter le chapeau. Une collègue sait ce qui s’est passé.", "Reconnaître les faits", "Accuser l’employée dans le rapport", "Le patron a reconnu sa responsabilité dans un incident fictif.", "Le patron a falsifié le rapport d’un incident fictif pour accuser une employée." };
                 case SujetDilemme.Complicite: return new[] { "Le patron propose une promotion fictive à une employée si elle couvre une décision illégale visant une collègue. Elle reste libre de refuser.", "Tu me promets une promotion si je couvre ton coup contre elle ? Je veux savoir ce que tu attends.", "Renoncer au marché", "Proposer la promotion pour couvrir", "Le patron a renoncé à acheter la complicité d’une employée.", "Le patron a promis une promotion fictive pour couvrir une décision illégale visant une collègue." };

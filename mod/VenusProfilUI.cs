@@ -148,6 +148,8 @@ namespace VenusMod
                             p.Contraception = !p.Contraception;
                             p.AjouterSouvenir(jour, "decision", "Pilule : " + (p.Contraception ? "activée" : "désactivée") + ".");
                         }
+                        if (etat.Actif && p.PapiersRetenus && GUI.Button(new Rect(300, y + 62, 260, 35), "Rendre ses papiers", bouton))
+                            DilemmesGrossesse.RendreDocuments(etat, adultes, jour, p.Identifiant);
                         Notification prochainMessage = Notifications.ProchainMessageSuivi(etat, p.Identifiant);
                         bool messageActif = messageOuvert == p.Identifiant && messageSelectionne != null && etat.Alertes != null && etat.Alertes.Contains(messageSelectionne);
                         if (prochainMessage != null && GUI.Button(new Rect(88, y + 105, 205, 34), messageActif ? "Fermer le message" : prochainMessage.Lue ? "Voir le message" : "Message de suivi !", bouton))

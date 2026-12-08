@@ -55,7 +55,7 @@ mcs -target:library \
   -r:"$MANAGED/UnityEngine.UIModule.dll" \
   "$SRC/VenusEtat.cs" "$SRC/VenusDilemmes.cs" "$SRC/VenusDilemmesUI.cs" "$SRC/VenusIntrigues.cs" "$SRC/VenusMatin.cs" "$SRC/VenusPontMatin.cs" "$SRC/VenusIntriguesUI.cs" "$SRC/VenusLectureJeu.cs" "$SRC/VenusAffection.cs" "$SRC/VenusRessources.cs" "$SRC/VenusConsentement.cs" "$SRC/VenusDialogues.cs" "$SRC/VenusProfilUI.cs" "$SRC/VenusApercuConnecte.cs" \
   "$SRC/VenusStockage.cs" "$SRC/VenusSession.cs" "$SRC/VenusSauvegardeIntegration.cs" "$SRC/VenusNotifications.cs" \
-  "$SRC/VenusSuiviInteractions.cs" "$SRC/VenusEvenementsJeu.cs" "$SRC/VenusRepos.cs" "$SRC/VenusPontRepos.cs" "$SRC/VenusGestionEvenements.cs" "$SRC/VenusPontVentes.cs"
+  "$SRC/VenusSuiviInteractions.cs" "$SRC/VenusEvenementsJeu.cs" "$SRC/VenusRepos.cs" "$SRC/VenusPontRepos.cs" "$SRC/VenusPontDocuments.cs" "$SRC/VenusGestionEvenements.cs" "$SRC/VenusPontVentes.cs"
 
 # Les fichiers utilisateur ne sont jamais écrasés à une mise à jour.
 IA="$JEU/BepInEx/config/VenusClubIA"

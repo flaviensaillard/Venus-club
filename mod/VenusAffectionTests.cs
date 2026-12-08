@@ -41,7 +41,7 @@ public static class VenusAffectionTests
         V(pont.AppliquerIntrigue(etat, profils, profil, fille, 5, "inconnu", 1) == ResultatAffection.Aucun, "incident inconnu sans effet");
         V(pont.AppliquerIntrigue(etat, profils, profil, fille, 5, incident, -1) == ResultatAffection.Applique && a.affection == 50, "affection d'intrigue sans grossesse");
         V(pont.AppliquerIntrigue(etat, profils, profil, fille, 5, incident, 1) == ResultatAffection.Aucun, "même limite quotidienne entre effets");
-        var sombre = DilemmesGrossesse.ProposerSombre(etat, profils, 6, "a", null, SujetDilemme.Dette);
+        var sombre = DilemmesGrossesse.ProposerSombre(etat, profils, 6, "a", null, SujetDilemme.Secret);
         V(sombre != null && pont.AppliquerDilemme(etat, profils, profil, fille, 6, sombre, -1) == ResultatAffection.Applique && a.affection == 49, "dilemme sombre sans grossesse modifie l'affection native");
         V(pont.AppliquerDilemme(etat, profils, profil, fille, 6, sombre, 1) == ResultatAffection.Aucun, "limite commune quotidienne");
         V(DilemmesGrossesse.Choisir(etat, profils, 7, sombre.Id, ChoixDilemme.Abuser) && pont.AppliquerDilemme(etat, profils, profil, fille, 7, sombre, -1) == ResultatAffection.Applique && a.affection == 48, "impact natif après choix");

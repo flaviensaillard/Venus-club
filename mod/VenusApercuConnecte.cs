@@ -14,6 +14,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private VenusMod.IntegrationSauvegardes sauvegardes;
     private VenusMod.EvenementsJeu evenements;
     private VenusMod.PontRepos pontRepos;
+    private VenusMod.PontDocuments pontDocuments;
     private float messageReposJusqua;
     private VenusMod.BonusRevenusJeu bonusRevenus;
     private PontVentesSoiree ventes;
@@ -73,6 +74,8 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         catch (Exception e) { Logger.LogWarning("Suivi des interactions indisponible : " + e.Message); }
         try { pontRepos = new VenusMod.PontRepos(ReposNecessaire, () => messageReposJusqua = Time.unscaledTime + 4f, message => Logger.LogWarning(message)); }
         catch (Exception e) { Logger.LogWarning("Repos postnatal non bloqué : " + e.Message); }
+        try { pontDocuments = new VenusMod.PontDocuments(DocumentsRetenus, message => Logger.LogWarning(message)); dilemmesVue.ConfigurerDocuments(true); }
+        catch (Exception e) { Logger.LogWarning("Blocage des départs indisponible : " + e.Message); }
         try { ventes = new PontVentesSoiree(VenteAutomatique, RapportSoiree, message => Logger.LogWarning(message)); }
         catch (Exception e) { Logger.LogWarning("Ventes automatiques indisponibles : " + e.Message); }
         try { fermetureIntrigues = new PontFermetureIntrigues(PreparerIntrigueMatin, message => Logger.LogWarning(message)); }
@@ -126,6 +129,13 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         int jour = lecture.Jour();
         if (!VerifierJour(jour)) return false;
         return VenusMod.ReposApresNaissance.DoitBloquer(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), personne, jour);
+    }
+
+    private bool DocumentsRetenus(object personne)
+    {
+        if (lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain || !sauvegardes.Etat.Actif) return false;
+        int jour = lecture.Jour();
+        return VerifierJour(jour) && VenusMod.DilemmesGrossesse.DocumentsRetenus(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), jour, personne);
     }
 
     private void PreparerIntrigueMatin()
@@ -538,6 +548,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         SceneManager.sceneLoaded -= SceneChargee;
         if (evenements != null) evenements.Dispose();
         if (pontRepos != null) pontRepos.Dispose();
+        if (pontDocuments != null) pontDocuments.Dispose();
         if (ventes != null) ventes.Dispose();
         if (fermetureIntrigues != null) fermetureIntrigues.Dispose();
         if (sauvegardes != null) sauvegardes.Dispose();

@@ -50,7 +50,53 @@ namespace VenusMod
         public bool EncaisserProtection() { return Encaisser(TransactionProtection.Montant); }
 
         public bool DisponibleAide { get { return DepenseDisponible; } }
-        public bool VerserAide() { return Debiter(TransactionAide.Montant); }
+        // Transfert entre les deux économies natives : compte du club et compte de la fille.
+        // Un échec après la première mutation est incertain et suspend le pont.
+        public bool VerserAide(object personne)
+        {
+            if (!DepenseDisponible || personne == null) return false;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            Type type = personne.GetType();
+            var lire = type.GetMethod("GetMoney", flags, null, Type.EmptyTypes, null);
+            var ajouter = type.GetMethod("AddToMoney", flags, null, new[] { typeof(int) }, null);
+            if (lire == null || lire.ReturnType != typeof(int) || ajouter == null || ajouter.ReturnType != typeof(void)) return false;
+            int avant;
+            try { avant = (int)lire.Invoke(personne, null); }
+            catch { return false; }
+            if (avant < 0 || avant > Int32.MaxValue - TransactionAide.Montant) return false;
+            if (!Debiter(TransactionAide.Montant)) return false;
+            try
+            {
+                ajouter.Invoke(personne, new object[] { TransactionAide.Montant });
+                if ((int)lire.Invoke(personne, null) != avant + TransactionAide.Montant) throw new InvalidOperationException("Crédit du personnage non confirmé.");
+                return true;
+            }
+            catch { Disponible = false; throw; }
+        }
+
+        // Les frais sont prélevés sur le compte natif de la fille et versés au club.
+        public bool PreleverDette(object personne)
+        {
+            if (!Disponible || personne == null) return false;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            Type type = personne.GetType();
+            var lire = type.GetMethod("GetMoney", flags, null, Type.EmptyTypes, null);
+            var payer = type.GetMethod("Spend", flags, null, new[] { typeof(int) }, null);
+            if (lire == null || lire.ReturnType != typeof(int) || payer == null || payer.ReturnType != typeof(void)) return false;
+            int avant, solde, total;
+            try { avant = (int)lire.Invoke(personne, null); solde = (int)argent.GetValue(null); total = (int)revenus.GetValue(null); }
+            catch { return false; }
+            int montant = TransactionAide.Montant;
+            if (avant < montant || solde < 0 || solde > Int32.MaxValue - montant || total < 0 || total > Int32.MaxValue - montant) return false;
+            try
+            {
+                payer.Invoke(personne, new object[] { montant });
+                if ((int)lire.Invoke(personne, null) != avant - montant) throw new InvalidOperationException("Débit du personnage non confirmé.");
+                if (!Encaisser(montant)) throw new InvalidOperationException("Crédit du club non confirmé.");
+                return true;
+            }
+            catch { Disponible = false; throw; }
+        }
 
         // Ne permet jamais un solde négatif ; une anomalie bloque toute l'économie du mod.
         internal bool Debiter(int montant)

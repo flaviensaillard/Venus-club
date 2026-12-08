@@ -248,3 +248,7 @@ Les douze propositions restantes ont une première implémentation raccordée au
 ## Conséquences effectives demandées
 
 Correction du pont d’affection pour les dilemmes sans grossesse ; paiement de silence de 200 $ avec confirmation et contrôle anti-doublon. Tests hors jeu seulement. Les autres conséquences concrètes restent à construire ; l’essai complet est suspendu.
+
+## Argent des personnages, frais et documents
+
+L’aide et l’achat de silence transfèrent 200 $ du compte natif du club vers le compte natif de la fille. Les frais fabriqués prélèvent 200 $ dans l’autre sens et peuvent être remboursés après confirmation ; pas de prélèvement partiel si le solde est insuffisant. Retenir les documents bloque expérimentalement le bouton de licenciement du jeu ; la restitution est possible sur la fiche ou à la confrontation. Tests simulés des deux comptes, échecs partiels, UI, stockage et pont Harmony factice. Non vérifié dans le jeu ; les autres conséquences demandées restent incomplètes.

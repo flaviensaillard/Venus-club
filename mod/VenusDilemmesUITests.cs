@@ -5,7 +5,8 @@ public sealed class FausseAideUI : IDepenseAide
 {
     public int Appels;
     public bool DisponibleAide { get { return true; } }
-    public bool VerserAide() { Appels++; return true; }
+    public bool VerserAide(object personne) { Appels++; return true; }
+    public bool PreleverDette(object personne) { Appels++; return true; }
 }
 public static class VenusDilemmesUITests
 {
@@ -55,6 +56,14 @@ public static class VenusDilemmesUITests
         UnityEngine.GUI.Clic = "Annuler"; V(!ui.Dessiner(silenceEtat, profils, 22, true, panneau) && economie.Appels == 1, "paiement annulé");
         UnityEngine.GUI.Clic = "Payer pour demander"; ui.Dessiner(silenceEtat, profils, 22, true, panneau);
         UnityEngine.GUI.Clic = "Confirmer le versement"; V(ui.Dessiner(silenceEtat, profils, 22, true, panneau) && economie.Appels == 2 && silence.PaiementSilence == 200, "paiement confirmé");
+        var detteEtat = new EtatPartie { Actif = true }; detteEtat.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true });
+        var dette = DilemmesGrossesse.ProposerSombre(detteEtat, profils, 23, "a", null, SujetDilemme.Dette);
+        V(ui.Ouvrir(detteEtat, profils, 23, dette), "scène dette"); UnityEngine.GUI.Clic = "Prélever 200";
+        V(!ui.Dessiner(detteEtat, profils, 23, true, panneau) && economie.Appels == 2, "prélèvement attend confirmation");
+        UnityEngine.GUI.Clic = "Confirmer le prélèvement"; V(ui.Dessiner(detteEtat, profils, 23, true, panneau) && economie.Appels == 3 && dette.DettePrelevee == 200, "prélèvement confirmé");
+        V(ui.Ouvrir(detteEtat, profils, 24, dette), "suite de dette"); UnityEngine.GUI.Clic = "Rembourser les frais";
+        V(!ui.Dessiner(detteEtat, profils, 24, true, panneau) && economie.Appels == 3, "remboursement attend confirmation");
+        UnityEngine.GUI.Clic = "Confirmer le versement"; V(ui.Dessiner(detteEtat, profils, 24, true, panneau) && economie.Appels == 4 && dette.DettePrelevee == 0, "remboursement confirmé");
         Console.WriteLine("Tests simulés des scènes de dilemmes réussis.");
     }
 }
