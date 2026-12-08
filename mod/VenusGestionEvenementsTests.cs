@@ -30,7 +30,10 @@ public static class VenusGestionEvenementsTests
         V(GestionEvenements.Traiter(etat, profils, source, 1, Protection.Absente, 1, 1, 0) == EtatResultat.DejaEnceinte, "déjà en cours");
         var bonus = new BonusRevenusJeu(typeof(FausseEconomie));
         V(!etat.BonusRevenusActif && !bonus.VerserPourService(etat, profils, source, 2, Protection.Absente, 100), "bonus désactivé par défaut");
-        etat.BonusRevenusActif = true;
+        var consentement = new ConsentementEconomie();
+        V(consentement.Demander(etat, EconomieAutorisation.VentesEtBonus, bonus.Disponible), "demande ventes et bonus");
+        V(!bonus.VerserPourService(etat, profils, source, 2, Protection.Absente, 100) && FausseEconomie.appels == 0, "aucun bonus au premier clic");
+        V(consentement.Confirmer(etat, EconomieAutorisation.VentesEtBonus, bonus.Disponible, null), "bonus confirmé");
         V(!bonus.VerserPourService(etat, profils, source, 2, Protection.Inconnue, 100), "protection inconnue refusée");
         V(!bonus.VerserPourService(etat, profils, autre, 2, Protection.Absente, 100), "identité incorrecte refusée");
         V(bonus.VerserPourService(etat, profils, source, 2, Protection.Utilisee, 100) && FausseEconomie.money == 600 && FausseEconomie.moneyEarned == 150 && FausseEconomie.appels == 1, "bonus réel et compteurs du jeu pour service protégé");

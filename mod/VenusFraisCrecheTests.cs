@@ -22,7 +22,10 @@ public static class VenusFraisCrecheTests
         V(economie.DepenseDisponible && !etat.FraisReelsCrecheActifs, "prélèvement désactivé par défaut");
         V(!etat.ComptabiliserCreche(1, profil) && etat.ComptabiliserCreche(2, profil), "journée consécutive observée");
         V(FraisReelsCreche.Prelever(etat, economie, 2) == ResultatFraisCreche.NonApplicable && FausseEconomieFrais.appels == 0, "pas de débit sans opt-in");
-        etat.FraisReelsCrecheActifs = true;
+        var consentement = new ConsentementEconomie();
+        V(consentement.Demander(etat, EconomieAutorisation.FraisCreche, economie.DepenseDisponible), "demande de frais");
+        V(FraisReelsCreche.Prelever(etat, economie, 2) == ResultatFraisCreche.NonApplicable && FausseEconomieFrais.appels == 0, "aucun débit au premier clic");
+        V(consentement.Confirmer(etat, EconomieAutorisation.FraisCreche, economie.DepenseDisponible, null), "frais confirmés");
         etat.DernierJour = 3;
         V(FraisReelsCreche.Prelever(etat, economie, 2) == ResultatFraisCreche.NonApplicable && FausseEconomieFrais.appels == 0, "aucun prélèvement si jour antérieur au suivi");
         etat.DernierJour = -1;

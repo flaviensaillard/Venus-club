@@ -53,6 +53,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
 
     private void EffacerInteractions()
     {
+        vue.AnnulerAutorisations();
         if (evenements != null) evenements.EffacerEnAttente();
         if (ventes != null) ventes.Effacer();
     }
@@ -216,6 +217,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     {
         ouvert = false;
         vue.FermerDiscussion();
+        vue.AnnulerAutorisations();
         if (events != null && eventActif) events.enabled = true;
         events = null; eventActif = false;
     }
@@ -269,9 +271,9 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             GUI.Box(new Rect(375, 130, 820, 630), GUIContent.none, panneauInterieur);
             GUI.Label(new Rect(400, 140, 670, 35), "Suivi du club — version expérimentale", titre);
             if (GUI.Button(new Rect(1110, 140, 60, 40), "X", bouton)) Fermer();
-            if (GUI.Button(new Rect(400, 190, 230, 55), "Grossesses", onglet == 0 ? boutonActif : bouton)) onglet = 0;
-            if (GUI.Button(new Rect(660, 190, 230, 55), "Lactation", onglet == 1 ? boutonActif : bouton)) onglet = 1;
-            if (GUI.Button(new Rect(920, 190, 230, 55), "Crèche", onglet == 2 ? boutonActif : bouton)) onglet = 2;
+            if (GUI.Button(new Rect(400, 190, 230, 55), "Grossesses", onglet == 0 ? boutonActif : bouton)) { vue.AnnulerAutorisations(); onglet = 0; }
+            if (GUI.Button(new Rect(660, 190, 230, 55), "Lactation", onglet == 1 ? boutonActif : bouton)) { vue.AnnulerAutorisations(); onglet = 1; }
+            if (GUI.Button(new Rect(920, 190, 230, 55), "Crèche", onglet == 2 ? boutonActif : bouton)) { vue.AnnulerAutorisations(); onglet = 2; }
             if (sauvegardes != null && sauvegardes.Etat != null && lecture != null && sauvegardes.SuiviSain)
             {
                 try { VerifierJour(lecture.Jour()); }
