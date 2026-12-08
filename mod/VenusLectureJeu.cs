@@ -31,6 +31,9 @@ namespace VenusMod
         public object Source;
         // Énergie du jeu en lecture seule ; null si le champ ou son échelle est inconnu.
         public float? Energie;
+        // Valeurs brutes facultatives : leur échelle et leur sens ne sont pas validés.
+        public float? Affection, Ouverture;
+        public int? BratFactor;
     }
 
     public static class DialogueGrossesse
@@ -101,6 +104,19 @@ namespace VenusMod
             return valeur;
         }
 
+        private static float? NombreReel(object personne, string nom)
+        {
+            FieldInfo f = personne.GetType().GetField(nom, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (f == null || f.FieldType != typeof(float)) return null;
+            float n = (float)f.GetValue(personne);
+            return Single.IsNaN(n) || Single.IsInfinity(n) ? (float?)null : n;
+        }
+        private static int? NombreEntier(object personne, string nom)
+        {
+            FieldInfo f = personne.GetType().GetField(nom, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            return f == null || f.FieldType != typeof(int) ? (int?)null : (int)f.GetValue(personne);
+        }
+
         // Le dictionnaire de confirmations vient d'une source distincte du champ age.
         // Il n'existe aucune confirmation automatique : sans liste explicite, aucun
         // personnage n'est eligible. Un seul dossier duplique invalide les doublons.
@@ -123,7 +139,7 @@ namespace VenusMod
                 comptes.TryGetValue(dossier, out nombre);
                 comptes[dossier] = nombre + 1;
                 if (!(ageBrut is int) || (int)ageBrut < 18 || !dossiersConfirmes.Contains(dossier)) continue;
-                provisoire.Add(new ProfilJeu { Nom = nom, Dossier = dossier, Age = (int)ageBrut, Portrait = Valeur(personne, "portrait"), Source = personne, Energie = EnergieDe(personne) });
+                provisoire.Add(new ProfilJeu { Nom = nom, Dossier = dossier, Age = (int)ageBrut, Portrait = Valeur(personne, "portrait"), Source = personne, Energie = EnergieDe(personne), Affection = NombreReel(personne, "affection"), Ouverture = NombreReel(personne, "openness"), BratFactor = NombreEntier(personne, "bratFactor") });
             }
             foreach (ProfilJeu personne in provisoire)
                 if (comptes[personne.Dossier] == 1) resultat.Add(personne);

@@ -20,8 +20,13 @@ namespace VenusMod
         private string discussionPersonnage;
         private int discussionDebut = -1, discussionNumero;
         private string repliqueDiscussion;
+        private int scenarioDiscussion = -1, generationDiscussion;
+        private readonly object verrouDialogue = new object();
+        private string texteOllama;
+        private bool attenteOllama;
+        private readonly OllamaDialogues ollama = new OllamaDialogues();
         public bool DiscussionOuverte { get { return discussionPersonnage != null; } }
-        public void FermerDiscussion() { discussionPersonnage = null; repliqueDiscussion = null; }
+        public void FermerDiscussion() { discussionPersonnage = null; repliqueDiscussion = null; scenarioDiscussion = -1; lock (verrouDialogue) { generationDiscussion++; texteOllama = null; attenteOllama = false; } }
         private string naissancePersonnage;
         private int naissanceDebut = -1, naissanceNumero;
         private string interruptionPersonnage;
@@ -115,7 +120,7 @@ namespace VenusMod
                         if (suiviReel && (interruptionPersonnage != p.Identifiant || interruptionDebut != p.DateDebutGrossesse || interruptionNumero != p.NumeroGrossesse) && GUI.Button(new Rect(365, y + 255, 205, 34), "Discuter", bouton))
                         {
                             discussionPersonnage = p.Identifiant;
-                            discussionDebut = p.DateDebutGrossesse; discussionNumero = p.NumeroGrossesse; repliqueDiscussion = null;
+                            discussionDebut = p.DateDebutGrossesse; discussionNumero = p.NumeroGrossesse; repliqueDiscussion = null; scenarioDiscussion = -1;
                             interruptionPersonnage = null;
                             naissancePersonnage = null;
                             naissanceChoix = null;
@@ -183,7 +188,7 @@ namespace VenusMod
         }
 
         // Scène distincte du menu : portrait du girlpack, texte et réponses du joueur.
-        public void DessinerScene(Rect zone, IList<ProfilJeu> adultes, EtatPartie etat, int jour, Texture2D bureau, GUIStyle panneau)
+        public void DessinerScene(Rect zone, IList<ProfilJeu> adultes, EtatPartie etat, int jour, bool bureauOuvert, GUIStyle panneau)
         {
             if (!object.ReferenceEquals(sessionDecision, etat) || !etat.Actif) { FermerDiscussion(); return; }
             ProfilJeu choisi = null; int indice = -1;
@@ -198,9 +203,13 @@ namespace VenusMod
             GUI.BeginGroup(zone);
             try
             {
-                // Fond opaque : le jeu derrière ne doit pas recevoir ni montrer les clics.
-                GUI.Box(new Rect(0, 0, zone.width, zone.height), GUIContent.none, panneau);
-                if (bureau != null) GUI.DrawTexture(new Rect(0, 0, zone.width, zone.height), bureau, ScaleMode.ScaleAndCrop);
+                if (!bureauOuvert)
+                {
+                    GUI.Box(new Rect(350, 240, 870, 360), GUIContent.none, panneau);
+                    GUI.Label(new Rect(390, 280, 790, 110), "Ouvrez le bureau du jeu, puis revenez dans le suivi pour discuter. Le bureau natif n'est pas disponible sur cet écran.", normal);
+                    if (GUI.Button(new Rect(600, 460, 360, 50), "Retour", bouton)) FermerDiscussion();
+                    return;
+                }
                 Sprite portrait = choisi.Portrait as Sprite;
                 if (portrait != null && portrait.texture != null)
                 {
@@ -212,7 +221,31 @@ namespace VenusMod
                 else GUI.Box(new Rect(180, 95, 300, 440), "Portrait absent");
                 GUI.Box(new Rect(75, 545, 1418, 300), GUIContent.none, panneau);
                 GUI.Label(new Rect(105, 565, 1200, 36), choisi.Nom ?? choisi.Dossier, titre);
-                GUI.Label(new Rect(105, 605, 1340, 85), repliqueDiscussion ?? dialogue, normal);
+                if (scenarioDiscussion < 0)
+                {
+                    GUI.Label(new Rect(105, 605, 1300, 35), "De quoi voulez-vous parler ?", normal);
+                    for (int i = 0; i < ScenariosGrossesse.Tous.Length; i++)
+                    {
+                        int colonne = i % 5, ligne = i / 5;
+                        if (GUI.Button(new Rect(105 + colonne * 270, 650 + ligne * 65, 255, 48), ScenariosGrossesse.Tous[i].Titre, bouton))
+                        {
+                            scenarioDiscussion = i; repliqueDiscussion = null;
+                            int demande;
+                            lock (verrouDialogue) { demande = ++generationDiscussion; texteOllama = null; attenteOllama = true; }
+                            ollama.Generer(ScenariosGrossesse.Tous[i], choisi, personne, delegate(string texte) {
+                                lock (verrouDialogue) { if (generationDiscussion == demande) { texteOllama = texte; attenteOllama = false; } }
+                            });
+                        }
+                    }
+                    if (GUI.Button(new Rect(1150, 785, 200, 40), "Retour", bouton)) FermerDiscussion();
+                    return;
+                }
+                string reponseIA; bool attend;
+                lock (verrouDialogue) { reponseIA = texteOllama; attend = attenteOllama; }
+                string texteScene = repliqueDiscussion ?? (attend ? "Elle réfléchit…" : reponseIA ?? ScenariosGrossesse.Tous[scenarioDiscussion].Texte);
+                GUI.Label(new Rect(105, 605, 1340, 85), texteScene, normal);
+                if (GUI.Button(new Rect(1135, 790, 220, 40), "Autre sujet", bouton))
+                { scenarioDiscussion = -1; repliqueDiscussion = null; lock (verrouDialogue) { generationDiscussion++; texteOllama = null; attenteOllama = false; } }
                 bool precedent = GUI.enabled;
                 try
                 {

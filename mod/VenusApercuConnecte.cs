@@ -24,7 +24,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private int messagesNonLus;
     private string erreurNotifications;
     private float prochainTest;
-    private Texture2D fond, voile, rose, roseActif, cabinet, creche, bureau;
+    private Texture2D fond, voile, rose, roseActif, cabinet, creche;
     private GUIStyle panneau, panneauInterieur, titre, texte, bouton, boutonActif;
 
     private void Awake()
@@ -48,7 +48,6 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         string repertoire = Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "plugins", "VenusClubAssets");
         cabinet = ChargerImage(Path.Combine(repertoire, "cabinet-medical.jpg"));
         creche = ChargerImage(Path.Combine(repertoire, "creche.jpg"));
-        bureau = ChargerImage(Path.Combine(repertoire, "bureau-discussion.jpg"));
     }
 
     private void EffacerInteractions()
@@ -138,7 +137,9 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     {
         if (Time.unscaledTime < prochainTest) return;
         prochainTest = Time.unscaledTime + 1f;
-        visible = clubType != null && UnityEngine.Object.FindObjectOfType(clubType) != null;
+        Type bureauType = Type.GetType("OfficeBehavior, Assembly-CSharp");
+        bool bureauOuvert = bureauType != null && UnityEngine.Object.FindObjectOfType(bureauType) != null;
+        visible = (clubType != null && UnityEngine.Object.FindObjectOfType(clubType) != null) || bureauOuvert;
         if (!visible && ouvert) Fermer();
         if (!visible || lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain)
         {
@@ -235,6 +236,12 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
 
     }
 
+    private static bool BureauOuvert()
+    {
+        Type type = Type.GetType("OfficeBehavior, Assembly-CSharp");
+        return type != null && UnityEngine.Object.FindObjectOfType(type) != null;
+    }
+
     private void OnGUI()
     {
         if (!visible) return;
@@ -250,7 +257,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             }
             if (vue.DiscussionOuverte && lecture != null && sauvegardes != null && sauvegardes.Etat != null && sauvegardes.SuiviSain)
             {
-                try { vue.DessinerScene(new Rect(0, 0, 1568, 882), lecture.AdultesConfirmes(confirms), sauvegardes.Etat, lecture.Jour(), bureau, panneau); }
+                try { vue.DessinerScene(new Rect(0, 0, 1568, 882), lecture.AdultesConfirmes(confirms), sauvegardes.Etat, lecture.Jour(), BureauOuvert(), panneau); }
                 catch (Exception e) { vue.FermerDiscussion(); Logger.LogWarning("Discussion indisponible : " + e.Message); }
                 return;
             }
@@ -322,7 +329,6 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         if (roseActif != null) Destroy(roseActif);
         if (cabinet != null) Destroy(cabinet);
         if (creche != null) Destroy(creche);
-        if (bureau != null) Destroy(bureau);
     }
 }
 

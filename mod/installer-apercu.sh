@@ -30,7 +30,7 @@ mcs -target:library \
   -r:"$MANAGED/UnityEngine.JSONSerializeModule.dll" \
   -r:"$MANAGED/UnityEngine.UI.dll" \
   -r:"$MANAGED/UnityEngine.UIModule.dll" \
-  "$SRC/VenusEtat.cs" "$SRC/VenusLectureJeu.cs" "$SRC/VenusProfilUI.cs" "$SRC/VenusApercuConnecte.cs" \
+  "$SRC/VenusEtat.cs" "$SRC/VenusLectureJeu.cs" "$SRC/VenusDialogues.cs" "$SRC/VenusProfilUI.cs" "$SRC/VenusApercuConnecte.cs" \
   "$SRC/VenusStockage.cs" "$SRC/VenusSession.cs" "$SRC/VenusSauvegardeIntegration.cs" "$SRC/VenusNotifications.cs" \
   "$SRC/VenusSuiviInteractions.cs" "$SRC/VenusEvenementsJeu.cs" "$SRC/VenusGestionEvenements.cs" "$SRC/VenusPontVentes.cs"
 
@@ -41,7 +41,7 @@ if [ -f "$DEST" ]; then
   echo "Ancien aperçu sauvegardé dans : $BACKUP"
 fi
 mkdir -p "$ASSETS"
-for image in cabinet-medical.jpg creche.jpg bureau-discussion.jpg; do
+for image in cabinet-medical.jpg creche.jpg; do
   if [ ! -e "$ASSETS/$image" ]; then
     cp -- "$SRC/../assets-mod/$image" "$ASSETS/$image"
   fi
