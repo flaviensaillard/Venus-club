@@ -1,0 +1,471 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VenusMod
+{
+    // Vue de test ; l'appelant doit gerer les clics, la session et la sauvegarde.
+    // Ne modifie que l'etat du mod, jamais les champs du jeu.
+    public sealed class ProfilUI
+    {
+        private Vector2 defilement;
+        private Vector2 defilementCreche, defilementLactation;
+        private string messageOuvert;
+        private Notification messageSelectionne;
+        private string bulletinOuvert;
+        private string decisionBulletin;
+        private int choixBulletin;
+        private string transfertPersonnage, retourTransfertPersonnage, retourTransfert;
+        private ChoixNaissance? transfertDestination;
+        private string discussionPersonnage;
+        private int discussionDebut = -1, discussionNumero;
+        private string repliqueDiscussion;
+        public bool DiscussionOuverte { get { return discussionPersonnage != null; } }
+        public void FermerDiscussion() { discussionPersonnage = null; repliqueDiscussion = null; }
+        private string naissancePersonnage;
+        private int naissanceDebut = -1, naissanceNumero;
+        private string interruptionPersonnage;
+        private int interruptionDebut = -1, interruptionNumero;
+        private ChoixNaissance? naissanceChoix;
+        private EtatPartie sessionDecision;
+        private readonly System.Random aleatoireNaissances = new System.Random();
+        private GUIStyle titre, normal, bouton;
+
+        private void Styles()
+        {
+            if (titre != null) return;
+            titre = new GUIStyle(GUI.skin.label);
+            titre.fontSize = 20;
+            titre.fontStyle = FontStyle.Bold;
+            titre.normal.textColor = Color.white;
+            normal = new GUIStyle(GUI.skin.label);
+            normal.fontSize = 16;
+            normal.wordWrap = true;
+            normal.normal.textColor = Color.white;
+            bouton = new GUIStyle(GUI.skin.button);
+            bouton.fontSize = 16;
+            bouton.wordWrap = true;
+        }
+
+        public void Dessiner(Rect zone, IList<ProfilJeu> adultes, EtatPartie etat, int jour)
+        {
+            if (adultes == null || etat == null) throw new ArgumentNullException();
+            if (!object.ReferenceEquals(sessionDecision, etat))
+            {
+                messageOuvert = null; messageSelectionne = null;
+                naissancePersonnage = null;
+                naissanceChoix = null;
+                interruptionPersonnage = null;
+                discussionPersonnage = null;
+                decisionBulletin = null;
+                choixBulletin = 0;
+                transfertPersonnage = null; transfertDestination = null; retourTransfertPersonnage = null; retourTransfert = null;
+                sessionDecision = etat;
+            }
+            Styles();
+            GUI.BeginGroup(zone);
+            try
+            {
+                ResumeSuivi resume = etat.Resumer(adultes, jour);
+                GUI.Label(new Rect(0, 0, zone.width, 30), "Personnages confirmés adultes : " + resume.Personnages, titre);
+                GUI.Label(new Rect(0, 30, zone.width, 30), etat.Actif ? "Suivi expérimental activé. Sauvegardez après modification." : "Suivi désactivé.", normal);
+                GUI.Label(new Rect(0, 57, zone.width, 40), "Grossesses : " + resume.Grossesses + "  |  Repos : " + resume.Convalescences + "  |  Lactation : " + resume.Lactations, normal);
+                if (adultes.Count == 0)
+                {
+                    GUI.Label(new Rect(0, 85, zone.width, 100), "Aucun personnage confirmé. Les âges absents, non confirmés ou ambigus sont exclus.", normal);
+                    return;
+                }
+                Rect vue = new Rect(0, 100, zone.width, zone.height - 100);
+                Rect contenu = new Rect(0, 0, Math.Max(1, zone.width - 24), Math.Max(vue.height, adultes.Count * 390));
+                defilement = GUI.BeginScrollView(vue, defilement, contenu);
+                try
+                {
+                    for (int i = 0; i < adultes.Count; i++)
+                    {
+                        ProfilJeu profil = adultes[i];
+                        if (profil == null) continue;
+                        float y = i * 390;
+                        Sprite portrait = profil.Portrait as Sprite;
+                        if (portrait != null && portrait.texture != null)
+                        {
+                            Rect source = portrait.textureRect;
+                            Texture texture = portrait.texture;
+                            Rect uv = new Rect(source.x / texture.width, source.y / texture.height, source.width / texture.width, source.height / texture.height);
+                            GUI.DrawTextureWithTexCoords(new Rect(0, y, 75, 100), texture, uv);
+                        }
+                        else GUI.Box(new Rect(0, y, 75, 100), "Portrait\nabsent");
+                        GUI.Label(new Rect(88, y, 300, 30), profil.Nom ?? profil.Dossier, titre);
+                        PersonnageEtat p = TrouverOuCreer(etat, profil);
+                        string statut = p.Enceinte ? (p.GrossesseTest ? "DÉMO grossesse : " : "Suivi : ") + p.JoursRestants(jour) + " jours restants" :
+                            p.EnConvalescence(jour) ? "Convalescence : état du mod, travail non bloqué" : p.EnLactation(jour) ? "Lactation" : "Aucun suivi en cours";
+                        GUI.Label(new Rect(88, y + 32, 410, 25), statut, normal);
+                        if (GUI.Button(new Rect(88, y + 62, 200, 35), "Pilule : " + (p.Contraception ? "oui" : "non"), bouton))
+                            p.Contraception = !p.Contraception;
+                        Notification prochainMessage = Notifications.ProchainMessageSuivi(etat, p.Identifiant);
+                        bool messageActif = messageOuvert == p.Identifiant && messageSelectionne != null && etat.Alertes != null && etat.Alertes.Contains(messageSelectionne);
+                        if (prochainMessage != null && GUI.Button(new Rect(88, y + 105, 205, 34), messageActif ? "Fermer le message" : prochainMessage.Lue ? "Voir le message" : "Message de suivi !", bouton))
+                        {
+                            if (messageActif) { messageOuvert = null; messageSelectionne = null; }
+                            else { messageOuvert = p.Identifiant; messageSelectionne = prochainMessage; prochainMessage.Lue = true; }
+                        }
+                        if (messageOuvert == p.Identifiant && messageSelectionne != null && etat.Alertes != null && etat.Alertes.Contains(messageSelectionne))
+                            GUI.Label(new Rect(305, y + 105, Math.Max(1, zone.width - 345), 64), messageSelectionne.Texte, normal);
+
+                        bool suiviReel = etat.Actif && p.Eligible && p.Enceinte && !p.GrossesseTest && jour >= p.DateDebutGrossesse;
+                        if (suiviReel && (interruptionPersonnage != p.Identifiant || interruptionDebut != p.DateDebutGrossesse || interruptionNumero != p.NumeroGrossesse) && GUI.Button(new Rect(365, y + 255, 205, 34), "Discuter", bouton))
+                        {
+                            discussionPersonnage = p.Identifiant;
+                            discussionDebut = p.DateDebutGrossesse; discussionNumero = p.NumeroGrossesse; repliqueDiscussion = null;
+                            interruptionPersonnage = null;
+                            naissancePersonnage = null;
+                            naissanceChoix = null;
+                        }
+                        bool confirmationInterruption = suiviReel && interruptionPersonnage == p.Identifiant && interruptionDebut == p.DateDebutGrossesse && interruptionNumero == p.NumeroGrossesse;
+                        if (suiviReel && !confirmationInterruption && GUI.Button(new Rect(88, y + 255, 270, 34), "Envisager une interruption", bouton))
+                        {
+                            interruptionPersonnage = p.Identifiant;
+                            interruptionDebut = p.DateDebutGrossesse; interruptionNumero = p.NumeroGrossesse;
+                            naissancePersonnage = null;
+                            naissanceChoix = null;
+                        }
+                        if (confirmationInterruption)
+                        {
+                            GUI.Label(new Rect(88, y + 253, contenu.width - 100, 36), "Interrompre le suivi ? Aucun coût ni effet sur le bien-être n’est encore appliqué.", normal);
+                            if (GUI.Button(new Rect(88, y + 292, 270, 34), "Confirmer l'interruption", bouton))
+                            {
+                                etat.Interrompre(p, jour);
+                                interruptionPersonnage = null;
+                            }
+                            if (GUI.Button(new Rect(365, y + 292, 140, 34), "Annuler", bouton)) interruptionPersonnage = null;
+                        }
+
+                        // Une démo ne doit jamais être convertie en naissance de gameplay.
+                        bool terme = etat.Actif && p.Eligible && p.Enceinte && !p.GrossesseTest && jour >= p.DateDebutGrossesse && jour - p.DateDebutGrossesse >= 10;
+                        bool decisionOuverte = terme && naissancePersonnage == p.Identifiant && naissanceDebut == p.DateDebutGrossesse && naissanceNumero == p.NumeroGrossesse;
+                        if (terme && !decisionOuverte && GUI.Button(new Rect(88, y + 175, 270, 34), "Choisir au terme", bouton))
+                        {
+                            interruptionPersonnage = null;
+                            naissancePersonnage = p.Identifiant;
+                            naissanceDebut = p.DateDebutGrossesse; naissanceNumero = p.NumeroGrossesse;
+                            naissanceChoix = null;
+                        }
+                        if (decisionOuverte)
+                        {
+                            if (GUI.Button(new Rect(88, y + 175, 145, 34), "Crèche", bouton)) naissanceChoix = ChoixNaissance.Creche;
+                            if (GUI.Button(new Rect(238, y + 175, 145, 34), "Placement", bouton)) naissanceChoix = ChoixNaissance.Placement;
+                            if (GUI.Button(new Rect(388, y + 175, 115, 34), "Annuler", bouton))
+                            {
+                                naissancePersonnage = null;
+                                naissanceChoix = null;
+                            }
+                            if (naissancePersonnage != null && naissanceChoix.HasValue)
+                            {
+                                string choix = naissanceChoix.Value == ChoixNaissance.Creche ? "crèche" : "placement";
+                                if (GUI.Button(new Rect(88, y + 214, 415, 34), "Confirmer : naissance, " + choix, bouton))
+                                {
+                                    // Valeurs provisoires : 3 % de jumeaux, sexe à 50 %.
+                                    int enfants = aleatoireNaissances.NextDouble() < 0.03 ? 2 : 1;
+                                    int filles = 0;
+                                    for (int enfant = 0; enfant < enfants; enfant++)
+                                        if (aleatoireNaissances.NextDouble() < 0.5) filles++;
+                                    etat.EnregistrerNaissanceDetaillee(p, jour, naissanceChoix.Value, filles, enfants - filles);
+                                    naissancePersonnage = null;
+                                    naissanceChoix = null;
+                                }
+                                GUI.Label(new Rect(88, y + 330, contenu.width - 96, 52), "La réaction dépend de ses préférences. Sauvegardez après votre choix.", normal);
+                            }
+                        }
+                    }
+                }
+                finally { GUI.EndScrollView(); }
+            }
+            finally { GUI.EndGroup(); }
+        }
+
+        // Scène distincte du menu : portrait du girlpack, texte et réponses du joueur.
+        public void DessinerScene(Rect zone, IList<ProfilJeu> adultes, EtatPartie etat, int jour, Texture2D bureau, GUIStyle panneau)
+        {
+            if (!object.ReferenceEquals(sessionDecision, etat) || !etat.Actif) { FermerDiscussion(); return; }
+            ProfilJeu choisi = null; int indice = -1;
+            for (int i = 0; i < adultes.Count; i++)
+                if (adultes[i] != null && String.Equals(adultes[i].Dossier, discussionPersonnage, StringComparison.OrdinalIgnoreCase))
+                { if (choisi != null) { FermerDiscussion(); return; } choisi = adultes[i]; indice = i; }
+            PersonnageEtat personne = choisi == null ? null : TrouverExistant(etat, choisi.Dossier);
+            string dialogue = personne != null && personne.DateDebutGrossesse == discussionDebut && personne.NumeroGrossesse == discussionNumero
+                ? DialogueGrossesse.Message(choisi, personne, jour) : null;
+            if (dialogue == null) { FermerDiscussion(); return; }
+            Styles();
+            GUI.BeginGroup(zone);
+            try
+            {
+                // Fond opaque : le jeu derrière ne doit pas recevoir ni montrer les clics.
+                GUI.Box(new Rect(0, 0, zone.width, zone.height), GUIContent.none, panneau);
+                if (bureau != null) GUI.DrawTexture(new Rect(0, 0, zone.width, zone.height), bureau, ScaleMode.ScaleAndCrop);
+                Sprite portrait = choisi.Portrait as Sprite;
+                if (portrait != null && portrait.texture != null)
+                {
+                    Rect source = portrait.textureRect; Texture texture = portrait.texture;
+                    Rect uv = new Rect(source.x / texture.width, source.y / texture.height, source.width / texture.width, source.height / texture.height);
+                    float hauteur = 440f; float largeur = Math.Min(420f, hauteur * source.width / Math.Max(1f, source.height));
+                    GUI.DrawTextureWithTexCoords(new Rect(180, 95, largeur, hauteur), texture, uv);
+                }
+                else GUI.Box(new Rect(180, 95, 300, 440), "Portrait absent");
+                GUI.Box(new Rect(75, 545, 1418, 300), GUIContent.none, panneau);
+                GUI.Label(new Rect(105, 565, 1200, 36), choisi.Nom ?? choisi.Dossier, titre);
+                GUI.Label(new Rect(105, 605, 1340, 85), repliqueDiscussion ?? dialogue, normal);
+                bool precedent = GUI.enabled;
+                try
+                {
+                    GUI.enabled = precedent && etat.PeutSoutenir(personne, jour);
+                    if (GUI.Button(new Rect(105, 710, 380, 48), "On va gérer ça ensemble.", bouton))
+                        if (etat.Soutenir(personne, jour)) repliqueDiscussion = DialogueGrossesse.ReactionSoutien(personne);
+                }
+                finally { GUI.enabled = precedent; }
+                if (GUI.Button(new Rect(505, 710, 410, 48), "Parlons d'une interruption.", bouton))
+                {
+                    interruptionPersonnage = personne.Identifiant;
+                    interruptionDebut = personne.DateDebutGrossesse; interruptionNumero = personne.NumeroGrossesse;
+                    FermerDiscussion(); defilement.y = indice * 390;
+                }
+                if (GUI.Button(new Rect(935, 710, 400, 48), "On en reparlera.", bouton)) FermerDiscussion();
+            }
+            finally { GUI.EndGroup(); }
+        }
+
+        // Synthèse du mod ; les frais de crèche restent simulés.
+        public void DessinerSynthese(Rect zone, IList<ProfilJeu> adultes, EtatPartie etat, int jour, bool creche, bool bonusDisponible, bool fraisDisponibles, Action avantChangementBonus)
+        {
+            if (adultes == null || etat == null) throw new ArgumentNullException();
+            if (!object.ReferenceEquals(sessionDecision, etat))
+            {
+                decisionBulletin = null; choixBulletin = 0; bulletinOuvert = null; messageOuvert = null; messageSelectionne = null;
+                transfertPersonnage = null; transfertDestination = null; retourTransfertPersonnage = null; retourTransfert = null;
+                discussionPersonnage = null; interruptionPersonnage = null; naissancePersonnage = null; naissanceChoix = null;
+                sessionDecision = etat;
+            }
+            Styles();
+            GUI.BeginGroup(zone);
+            try
+            {
+                GUI.Label(new Rect(0, 0, zone.width, 28), creche ? "Crèche" : "Lactation", titre);
+                GUI.Label(new Rect(0, 32, zone.width, 45), creche
+                    ? "Enfants accueillis et décisions de la crèche."
+                    : "Collectez le lait pour chaque fille, puis préparez les cocktails.", normal);
+                float hautListe = 125;
+                bool precedentEconomie = GUI.enabled;
+                try
+                {
+                    if (creche)
+                    {
+                        GUI.enabled = precedentEconomie;
+                        if (etat.FraisReelsCrecheActifs && GUI.Button(new Rect(0, 78, 340, 36), "Désactiver les frais réels", bouton)) etat.FraisReelsCrecheActifs = false;
+                        if (etat.FraisReelsCrecheActifs && etat.AncienTarifDifferent) GUI.Label(new Rect(355, 78, 380, 42), "Ancien tarif différent : débits suspendus.", normal);
+                        else if (!etat.FraisReelsCrecheActifs) GUI.Label(new Rect(0, 78, zone.width, 36), "Frais réels désactivés — option expérimentale.", normal);
+                    }
+                    else
+                    {
+                        GUI.enabled = precedentEconomie;
+                        if (etat.BonusRevenusActif && GUI.Button(new Rect(0, 78, 340, 36), "Désactiver l'économie réelle", bouton))
+                        { if (avantChangementBonus != null) avantChangementBonus(); etat.BonusRevenusActif = false; }
+                        if (etat.BonusRevenusActif && etat.AncienBonusDifferent) GUI.Label(new Rect(355, 78, 380, 42), "Ancien montant différent : bonus suspendus.", normal);
+                        else if (!etat.BonusRevenusActif) GUI.Label(new Rect(0, 78, zone.width, 36), "Ventes et bonus réels désactivés — fonctionnalité expérimentale.", normal);
+                    }
+                }
+                finally { GUI.enabled = precedentEconomie; }
+
+                if (adultes.Count == 0)
+                {
+                    GUI.Label(new Rect(0, hautListe, zone.width, 70), "Aucun personnage confirmé disponible.", normal);
+                    return;
+                }
+                Rect vue = new Rect(0, hautListe, zone.width, Math.Max(1, zone.height - hautListe));
+                int hauteurLigne = creche ? 495 : 260;
+                Rect contenu = new Rect(0, 0, Math.Max(1, zone.width - 24), Math.Max(vue.height, adultes.Count * hauteurLigne));
+                Vector2 position = creche ? defilementCreche : defilementLactation;
+                position = GUI.BeginScrollView(vue, position, contenu);
+                if (creche) defilementCreche = position; else defilementLactation = position;
+                try
+                {
+                    for (int i = 0; i < adultes.Count; i++)
+                    {
+                        ProfilJeu profil = adultes[i];
+                        if (profil == null) continue;
+                        float y = i * hauteurLigne;
+                        float decalage = creche ? 0 : 88;
+                        if (!creche)
+                        {
+                            Sprite portrait = profil.Portrait as Sprite;
+                            if (portrait != null && portrait.texture != null)
+                            {
+                                Rect source = portrait.textureRect;
+                                Texture texture = portrait.texture;
+                                Rect uv = new Rect(source.x / texture.width, source.y / texture.height, source.width / texture.width, source.height / texture.height);
+                                GUI.DrawTextureWithTexCoords(new Rect(0, y, 70, 95), texture, uv);
+                            }
+                            else GUI.Box(new Rect(0, y, 70, 95), "Portrait\nabsent");
+                        }
+                        GUI.Label(new Rect(decalage, y, contenu.width - decalage, 26), profil.Nom ?? profil.Dossier, titre);
+                        PersonnageEtat personne = TrouverExistant(etat, profil.Dossier);
+                        string info;
+                        if (creche)
+                            info = personne == null ? "Naissances : 0   |   Crèche : 0   |   Placements : 0   |   Interruptions : 0"
+                                : "Naissances : " + personne.Naissances + "   |   Crèche : " + personne.BebeCreche + "   |   Placements : " + personne.BebePlaces + "   |   Interruptions : " + personne.Interruptions +
+                                    "\nFilles : " + personne.NaissancesFilles + "  |  Garçons : " + personne.NaissancesGarcons + "  |  Grossesses gémellaires : " + personne.GrossessesJumelles;
+                        else
+                            info = personne != null && personne.EnLactation(jour)
+                                ? "Lactation : " + (5 - (jour - personne.DernierAccouchement)) + " jours restants."
+                                : "Aucune période de lactation enregistrée.";
+                        GUI.Label(new Rect(decalage, y + 30, contenu.width - decalage - 8, creche ? 80 : 30), info, normal);
+                        if (creche && personne != null)
+                        {
+                            Notification bulletin = DernierBulletinCreche(etat, personne.Identifiant);
+                            bool attente = bulletin != null && bulletin.TypeCreche >= 1 && bulletin.TypeCreche <= 4 && bulletin.ChoixCreche == 0;
+                            if (bulletin != null && GUI.Button(new Rect(0, y + 112, 205, 34), attente ? "Décision à prendre !" : bulletin.Lue ? "Voir le bulletin" : "Bulletin de crèche !", bouton))
+                            {
+                                bulletin.Lue = true;
+                                bulletinOuvert = bulletinOuvert == personne.Identifiant ? null : personne.Identifiant;
+                                decisionBulletin = null; choixBulletin = 0;
+                            }
+                            if (bulletin != null && bulletinOuvert == personne.Identifiant)
+                            {
+                                GUI.Label(new Rect(215, y + 112, contenu.width - 225, 65), bulletin.Texte, normal);
+                                string libelle1, libelle2; int cout1, cout2;
+                                if (attente && Notifications.OptionCreche(bulletin, 1, out libelle1, out cout1) && Notifications.OptionCreche(bulletin, 2, out libelle2, out cout2))
+                                {
+                                    if (GUI.Button(new Rect(0, y + 180, 290, 34), libelle1, bouton)) { decisionBulletin = bulletin.Cle; choixBulletin = 1; }
+                                    if (GUI.Button(new Rect(300, y + 180, 300, 34), libelle2, bouton)) { decisionBulletin = bulletin.Cle; choixBulletin = 2; }
+                                    if (decisionBulletin == bulletin.Cle && choixBulletin != 0)
+                                    {
+                                        string selection; int montant;
+                                        if (Notifications.OptionCreche(bulletin, choixBulletin, out selection, out montant))
+                                        {
+                                            if (GUI.Button(new Rect(0, y + 220, 400, 38), "Confirmer : " + selection, bouton))
+                                            {
+                                                Notifications.ResoudreCreche(etat, adultes, bulletin, choixBulletin);
+                                                decisionBulletin = null; choixBulletin = 0;
+                                            }
+                                            if (GUI.Button(new Rect(410, y + 220, 125, 38), "Annuler", bouton)) { decisionBulletin = null; choixBulletin = 0; }
+                                        }
+                                    }
+                                }
+                                else if (bulletin.ChoixCreche != 0)
+                                {
+                                    string choisi; int ignore;
+                                    if (Notifications.OptionCreche(bulletin, bulletin.ChoixCreche, out choisi, out ignore))
+                                        GUI.Label(new Rect(0, y + 180, contenu.width - 8, 70), "Choix : " + choisi + ". Aucun débit du jeu ; sauvegardez.", normal);
+                                }
+                            }
+                            bool actifTransfert = GUI.enabled;
+                            try
+                            {
+                                GUI.enabled = actifTransfert && etat.Actif && personne.BebePlaces > 0;
+                                if (GUI.Button(new Rect(0, y + 270, 290, 34), "Accueillir un enfant en crèche", bouton))
+                                {
+                                    transfertPersonnage = personne.Identifiant; transfertDestination = ChoixNaissance.Creche;
+                                    retourTransfert = null; retourTransfertPersonnage = null;
+                                }
+                                GUI.enabled = actifTransfert && etat.Actif && personne.BebeCreche > 0;
+                                if (GUI.Button(new Rect(300, y + 270, 300, 34), "Placer un enfant hors crèche", bouton))
+                                {
+                                    transfertPersonnage = personne.Identifiant; transfertDestination = ChoixNaissance.Placement;
+                                    retourTransfert = null; retourTransfertPersonnage = null;
+                                }
+                            }
+                            finally { GUI.enabled = actifTransfert; }
+                            if (transfertPersonnage == personne.Identifiant && transfertDestination.HasValue)
+                            {
+                                string cible = transfertDestination == ChoixNaissance.Creche ? "vers la crèche" : "hors crèche";
+                                if (GUI.Button(new Rect(0, y + 310, 390, 34), "Confirmer : un enfant " + cible, bouton))
+                                {
+                                    bool reussi = etat.DeplacerEnfant(adultes, personne.Identifiant, transfertDestination.Value);
+                                    retourTransfertPersonnage = personne.Identifiant;
+                                    retourTransfert = reussi ? "Transfert enregistré dans le mod. Sauvegardez." : "Transfert refusé : vérifiez les effectifs et les décisions de crèche en attente.";
+                                    transfertPersonnage = null; transfertDestination = null;
+                                }
+                                if (GUI.Button(new Rect(400, y + 310, 120, 34), "Annuler", bouton)) { transfertPersonnage = null; transfertDestination = null; }
+                            }
+                            if (retourTransfertPersonnage == personne.Identifiant && retourTransfert != null)
+                                GUI.Label(new Rect(0, y + 350, contenu.width - 8, 52), retourTransfert, normal);
+                            GUI.Label(new Rect(0, y + 398, contenu.width - 8, 88), TexteHistoriqueNaissances(personne, jour), normal);
+                        }
+                        if (!creche && personne != null)
+                        {
+                            GUI.Label(new Rect(decalage, y + 60, contenu.width - decalage - 8, 26), "Lait : " + personne.LaitCollecte + "/5  |  Cocktails virtuels : " + personne.CocktailsPrepares, normal);
+                            bool actif = GUI.enabled;
+                            try
+                            {
+                                GUI.enabled = actif && etat.PeutCollecterLait(personne, jour);
+                                if (GUI.Button(new Rect(88, y + 90, 190, 34), "Traite manuelle", bouton)) etat.CollecterLait(personne, jour);
+                                GUI.enabled = actif && etat.Actif && personne.LaitCollecte > 0;
+                                if (GUI.Button(new Rect(288, y + 90, 230, 34), "Préparer un cocktail", bouton)) etat.PreparerCocktail(personne);
+                            }
+                            finally { GUI.enabled = actif; }
+                            GUI.Label(new Rect(88, y + 132, contenu.width - 96, 48),
+                                "Les ventes automatiques nécessitent l’économie réelle expérimentale.", normal);
+                        }
+                    }
+                }
+                finally { GUI.EndScrollView(); }
+            }
+            finally { GUI.EndGroup(); }
+        }
+
+        // Ne crée pas de fiches pendant la consultation ; refuse les identifiants ambigus.
+        private static PersonnageEtat TrouverExistant(EtatPartie etat, string identifiant)
+        {
+            if (etat.Personnages == null || String.IsNullOrWhiteSpace(identifiant)) return null;
+            PersonnageEtat trouve = null;
+            foreach (PersonnageEtat personne in etat.Personnages)
+            {
+                if (personne == null || !String.Equals(personne.Identifiant, identifiant, StringComparison.OrdinalIgnoreCase)) continue;
+                if (trouve != null) throw new InvalidOperationException("Données du mod ambiguës : personnage présent plusieurs fois.");
+                trouve = personne;
+            }
+            return trouve;
+        }
+
+        private static string TexteHistoriqueNaissances(PersonnageEtat personne, int jour)
+        {
+            if (personne.HistoriqueNaissances == null || personne.HistoriqueNaissances.Count == 0)
+                return "Historique détaillé indisponible pour les anciennes naissances.";
+            var lignes = new List<string>();
+            for (int i = personne.HistoriqueNaissances.Count - 1; i >= 0 && lignes.Count < 2; i--)
+            {
+                NaissanceArchive n = personne.HistoriqueNaissances[i];
+                if (n == null || n.Jour < 0 || n.Jour > jour || n.Enfants < 1 || n.Enfants > 2) continue;
+                string detail = n.SexeDetaille ? ", " + n.Filles + " fille(s) / " + n.Garcons + " garçon(s)" : "";
+                string lieu = n.ChoixInitial == ChoixNaissance.Creche ? "crèche" : n.ChoixInitial == ChoixNaissance.Placement ? "placement" : "inconnu";
+                lignes.Add("Jour " + n.Jour + " : " + n.Enfants + " enfant(s)" + detail + ", choix initial : " + lieu + ".");
+            }
+            return lignes.Count == 0 ? "Aucune naissance détaillée visible à ce jour." : "Dernières naissances du mod :\n" + String.Join("\n", lignes.ToArray());
+        }
+
+        private static Notification DernierBulletinCreche(EtatPartie etat, string identifiant)
+        {
+            if (etat.Alertes == null) return null;
+            for (int i = etat.Alertes.Count - 1; i >= 0; i--)
+            {
+                Notification alerte = etat.Alertes[i];
+                if (alerte != null && alerte.Cle != null && alerte.Cle.StartsWith("creche:", StringComparison.Ordinal) &&
+                    String.Equals(alerte.Personnage, identifiant, StringComparison.OrdinalIgnoreCase)) return alerte;
+            }
+            return null;
+        }
+
+        private static PersonnageEtat TrouverOuCreer(EtatPartie etat, ProfilJeu profil)
+        {
+            if (etat.Personnages == null) etat.Personnages = new List<PersonnageEtat>();
+            PersonnageEtat personne = TrouverExistant(etat, profil.Dossier);
+            if (personne != null)
+            {
+                // Un profil est revalidé par l'adaptateur à chaque affichage.
+                personne.Age = profil.Age;
+                personne.MajoriteConfirmee = true;
+                return personne;
+            }
+            var nouveau = new PersonnageEtat { Identifiant = profil.Dossier, Age = profil.Age, MajoriteConfirmee = true };
+            etat.Personnages.Add(nouveau);
+            return nouveau;
+        }
+    }
+}

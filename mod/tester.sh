@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Tests autonomes : Mono/mcs requis. Aucun fichier du jeu n'est modifié.
+set -euo pipefail
+SRC="$(cd -- "$(dirname -- "$0")" && pwd)"
+TMP="$(mktemp -d)"
+trap 'rm -rf -- "$TMP"' EXIT
+command -v mcs >/dev/null && command -v mono >/dev/null || { echo "Mono et mcs sont requis." >&2; exit 1; }
+BASE=("$SRC/VenusEtat.cs" "$SRC/VenusNotifications.cs" "$SRC/VenusLectureJeu.cs")
+run() {
+  local test="$1"; shift
+  mcs -nologo -r:System.Runtime.Serialization -main:"$test" -out:"$TMP/$test.exe" "${BASE[@]}" "$@"
+  mono "$TMP/$test.exe"
+}
+run VenusEtatTests "$SRC/VenusEtatTests.cs"
+run VenusNotificationsTests "$SRC/VenusNotificationsTests.cs"
+run VenusLectureJeuTests "$SRC/VenusLectureJeuTests.cs"
+run VenusStockageTests "$SRC/VenusStockage.cs" "$SRC/VenusStockageTests.cs"
+run VenusSessionTests "$SRC/VenusStockage.cs" "$SRC/VenusSession.cs" "$SRC/VenusSessionTests.cs"
+run VenusSuiviInteractionsTests "$SRC/VenusSuiviInteractions.cs" "$SRC/VenusSuiviInteractionsTests.cs"
+run VenusGestionEvenementsTests "$SRC/VenusGestionEvenements.cs" "$SRC/VenusGestionEvenementsTests.cs"
+run VenusFraisCrecheTests "$SRC/VenusGestionEvenements.cs" "$SRC/VenusFraisCrecheTests.cs"
+run VenusPontVentesTests "$SRC/VenusGestionEvenements.cs" "$SRC/VenusPontVentes.cs" "$SRC/VenusPontVentesTests.cs"
+PONT=("$SRC/VenusStockage.cs" "$SRC/VenusSession.cs" "$SRC/VenusSauvegardeIntegration.cs" "$SRC/VenusSuiviInteractions.cs" "$SRC/VenusEvenementsJeu.cs" "$SRC/VenusIntegrationTests.cs")
+run VenusIntegrationTests "${PONT[@]}"
+run VenusEvenementsJeuTests "${PONT[@]}" "$SRC/VenusEvenementsJeuTests.cs"
+echo "Tests autonomes réussis. Ils ne valident pas les véritables hooks ni l'interface en jeu."

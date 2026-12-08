@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using BepInEx;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+
+[BepInPlugin("fr.venusclub.apercu", "Venus Club - Apercu", "0.3.0")]
+public sealed class VenusApercuConnecte : BaseUnityPlugin
+{
+    private Type clubType;
+    private VenusMod.LectureJeu lecture;
+    private VenusMod.IntegrationSauvegardes sauvegardes;
+    private VenusMod.EvenementsJeu evenements;
+    private VenusMod.BonusRevenusJeu bonusRevenus;
+    private PontVentesSoiree ventes;
+    private readonly System.Random tirages = new System.Random();
+    private readonly VenusMod.ProfilUI vue = new VenusMod.ProfilUI();
+    private readonly HashSet<string> confirms = VenusMod.PacksConfirmes.Creer();
+    private bool visible, ouvert, eventActif;
+    private EventSystem events;
+    private int onglet;
+    private int messagesNonLus;
+    private string erreurNotifications;
+    private float prochainTest;
+    private Texture2D fond, voile, rose, roseActif, cabinet, creche, bureau;
+    private GUIStyle panneau, panneauInterieur, titre, texte, bouton, boutonActif;
+
+    private void Awake()
+    {
+        clubType = Type.GetType("ClubBehaviors, Assembly-CSharp");
+        try
+        {
+            lecture = new VenusMod.LectureJeu(Type.GetType("GMClubData, Assembly-CSharp"), Type.GetType("GMRecruitmentData, Assembly-CSharp"));
+        }
+        catch (Exception e) { Logger.LogWarning("Lecture jeu indisponible : " + e.Message); }
+        try { bonusRevenus = new VenusMod.BonusRevenusJeu(Type.GetType("GMClubData, Assembly-CSharp")); }
+        catch (Exception e) { Logger.LogWarning("Bonus de revenus indisponible : " + e.Message); }
+        try { sauvegardes = new VenusMod.IntegrationSauvegardes(Path.Combine(Application.persistentDataPath, "VenusClubMod")); }
+        catch (Exception e) { Logger.LogWarning("Persistance indisponible : " + e.Message); }
+        try { evenements = new VenusMod.EvenementsJeu(InteractionTerminee, message => Logger.LogWarning(message)); }
+        catch (Exception e) { Logger.LogWarning("Suivi des interactions indisponible : " + e.Message); }
+        try { ventes = new PontVentesSoiree(VenteAutomatique, RapportSoiree, message => Logger.LogWarning(message)); }
+        catch (Exception e) { Logger.LogWarning("Ventes automatiques indisponibles : " + e.Message); }
+        if (sauvegardes != null) sauvegardes.SessionChangee = EffacerInteractions;
+        SceneManager.sceneLoaded += SceneChargee;
+        string repertoire = Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "plugins", "VenusClubAssets");
+        cabinet = ChargerImage(Path.Combine(repertoire, "cabinet-medical.jpg"));
+        creche = ChargerImage(Path.Combine(repertoire, "creche.jpg"));
+        bureau = ChargerImage(Path.Combine(repertoire, "bureau-discussion.jpg"));
+    }
+
+    private void EffacerInteractions()
+    {
+        if (evenements != null) evenements.EffacerEnAttente();
+        if (ventes != null) ventes.Effacer();
+    }
+
+    private void SceneChargee(Scene scene, LoadSceneMode mode)
+    {
+        EffacerInteractions();
+    }
+
+    // Une partie antérieure ne doit jamais recevoir des actions d'un état de suivi plus récent.
+    private bool VerifierJour(int jour)
+    {
+        if (sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain) return false;
+        if (jour < 0 || (sauvegardes.Etat.DernierJour >= 0 && jour < sauvegardes.Etat.DernierJour))
+        {
+            sauvegardes.SuspendreSuivi("jour de jeu incompatible avec les données du mod.");
+            Logger.LogWarning("Jour antérieur au suivi : aucune opération du mod ne sera appliquée avant rechargement.");
+            return false;
+        }
+        return true;
+    }
+
+    private void InteractionTerminee(object personne, VenusMod.Protection protection)
+    {
+        if (sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.Etat.Actif || !sauvegardes.SuiviSain || lecture == null) return;
+        try
+        {
+            int jour = lecture.Jour();
+            if (!VerifierJour(jour)) return;
+            var profils = lecture.AdultesConfirmes(confirms);
+            // Le bonus ne s'applique qu'à un suivi déjà présent avant ce service.
+            // Un éventuel échec financier ne doit pas bloquer le suivi de grossesse.
+            if (bonusRevenus != null && !sauvegardes.Etat.AncienBonusDifferent)
+            {
+                try
+                {
+                    if (bonusRevenus.VerserPourService(sauvegardes.Etat, profils, personne, jour, protection, sauvegardes.Etat.MontantBonus))
+                        Logger.LogInfo("Bonus de service expérimental : +" + sauvegardes.Etat.MontantBonus + " dans l'économie du jeu.");
+                }
+                catch (Exception e) { sauvegardes.SuspendreSuivi("bonus de service non confirmé."); Logger.LogWarning("Bonus de service non confirmé : " + e.Message); }
+            }
+            if (!sauvegardes.SuiviSain) return;
+            VenusMod.EtatResultat resultat = VenusMod.GestionEvenements.Traiter(sauvegardes.Etat, profils, personne, jour, protection, sauvegardes.Etat.PointsSansPilule / 10000.0, sauvegardes.Etat.PointsAvecPilule / 10000.0, tirages.NextDouble());
+            if (resultat == VenusMod.EtatResultat.Grossesse) Logger.LogInfo("Suivi de grossesse ajouté au mod ; sauvegardez la partie pour le conserver.");
+        }
+        catch (Exception e) { Logger.LogWarning("Interaction ignorée par le mod : " + e.Message); }
+    }
+
+    private void VenteAutomatique()
+    {
+        if (sauvegardes == null || !sauvegardes.SuiviSain || sauvegardes.Etat == null || lecture == null || bonusRevenus == null || !bonusRevenus.Disponible) return;
+        try
+        {
+            int jour = lecture.Jour();
+            if (!VerifierJour(jour)) return;
+            if (VenusMod.VentesAutomatiques.VendreUneFois(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), bonusRevenus, jour))
+                Logger.LogInfo("Cocktail vendu automatiquement : +150. Sauvegardez sur le slot chargé.");
+        }
+        catch
+        {
+            if (!bonusRevenus.Disponible) sauvegardes.SuspendreSuivi("vente de cocktail non confirmée.");
+            throw;
+        }
+    }
+
+    private string RapportSoiree(string rapport)
+    {
+        if (sauvegardes == null || !sauvegardes.SuiviSain || lecture == null) return rapport;
+        int jour = lecture.Jour();
+        if (!VerifierJour(jour)) return rapport;
+        return VenusMod.VentesAutomatiques.CompleterRapport(rapport, sauvegardes.Etat, jour);
+    }
+
+    private Texture2D ChargerImage(string chemin)
+    {
+        if (!File.Exists(chemin)) return null;
+        var image = new Texture2D(2, 2, TextureFormat.RGB24, false);
+        if (!ImageConversion.LoadImage(image, File.ReadAllBytes(chemin))) { Destroy(image); return null; }
+        return image;
+    }
+
+    private void Update()
+    {
+        if (Time.unscaledTime < prochainTest) return;
+        prochainTest = Time.unscaledTime + 1f;
+        visible = clubType != null && UnityEngine.Object.FindObjectOfType(clubType) != null;
+        if (!visible && ouvert) Fermer();
+        if (!visible || lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain)
+        {
+            messagesNonLus = 0;
+            return;
+        }
+        try
+        {
+            int jour = lecture.Jour();
+            if (!VerifierJour(jour)) return;
+            var profils = lecture.AdultesConfirmes(confirms);
+            if (sauvegardes.Etat.ComptabiliserCreche(jour, profils) && bonusRevenus != null && bonusRevenus.Disponible && !sauvegardes.Etat.AncienTarifDifferent)
+            {
+                try
+                {
+                    var frais = VenusMod.FraisReelsCreche.Prelever(sauvegardes.Etat, bonusRevenus, jour);
+                    if (frais == VenusMod.ResultatFraisCreche.NonPreleve) Logger.LogWarning("Frais de crèche non prélevés : solde insuffisant ou économie indisponible ; pas de rattrapage automatique.");
+                    else if (frais == VenusMod.ResultatFraisCreche.Preleve && sauvegardes.Etat.DernierCoutCrecheSimule > 0) Logger.LogInfo("Frais de crèche prélevés : " + sauvegardes.Etat.DernierCoutCrecheSimule + ".");
+                }
+                catch (Exception e)
+                {
+                    if (!bonusRevenus.Disponible) sauvegardes.SuspendreSuivi("prélèvement de crèche non confirmé.");
+                    Logger.LogWarning("Prélèvement de crèche incertain : ne sauvegardez pas, rechargez une copie cohérente. " + e.Message);
+                }
+            }
+            if (!sauvegardes.SuiviSain) return;
+            VenusMod.Notifications.MettreAJour(sauvegardes.Etat, jour, profils);
+            VenusMod.Notifications.MettreAJourCreche(sauvegardes.Etat, jour, profils);
+            messagesNonLus = VenusMod.Notifications.NombreNonLusVisibles(sauvegardes.Etat, profils);
+            erreurNotifications = null;
+        }
+        catch (Exception e)
+        {
+            messagesNonLus = 0;
+            if (erreurNotifications != e.Message) Logger.LogWarning("Notifications indisponibles : " + e.Message);
+            erreurNotifications = e.Message;
+        }
+    }
+
+    private Texture2D Couleur(Color couleur)
+    {
+        var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        tex.SetPixel(0, 0, couleur); tex.Apply(); return tex;
+    }
+
+    private void Styles()
+    {
+        if (panneau != null) return;
+        fond = Couleur(new Color(0.08f, 0.02f, 0.10f, 1f));
+        voile = Couleur(new Color(0.08f, 0.02f, 0.10f, 0.72f));
+        rose = Couleur(new Color(0.65f, 0.05f, 0.36f, 1f));
+        roseActif = Couleur(new Color(0.94f, 0.26f, 0.58f, 1f));
+        panneau = new GUIStyle(GUI.skin.box); panneau.normal.background = fond;
+        panneauInterieur = new GUIStyle(GUI.skin.box); panneauInterieur.normal.background = voile;
+        bouton = new GUIStyle(GUI.skin.button);
+        bouton.normal.background = bouton.hover.background = bouton.active.background = rose;
+        bouton.normal.textColor = bouton.hover.textColor = bouton.active.textColor = Color.white;
+        bouton.fontSize = 20; bouton.fontStyle = FontStyle.Bold; bouton.wordWrap = true;
+        boutonActif = new GUIStyle(bouton);
+        boutonActif.normal.background = boutonActif.hover.background = boutonActif.active.background = roseActif;
+        titre = new GUIStyle(GUI.skin.label); titre.normal.textColor = Color.white; titre.fontSize = 23; titre.fontStyle = FontStyle.Bold;
+        texte = new GUIStyle(titre); texte.fontSize = 16; texte.wordWrap = true;
+    }
+
+    private void Ouvrir()
+    {
+        events = EventSystem.current;
+        eventActif = events != null && events.enabled;
+        if (eventActif) events.enabled = false;
+        ouvert = true;
+    }
+    private void Fermer()
+    {
+        ouvert = false;
+        vue.FermerDiscussion();
+        if (events != null && eventActif) events.enabled = true;
+        events = null; eventActif = false;
+    }
+
+    private void EtatActiveGUI()
+    {
+        bool precedent = GUI.enabled;
+        try
+        {
+            GUI.enabled = precedent && evenements != null && sauvegardes.SuiviSain;
+            if (GUI.Button(new Rect(400, 295, 230, 45), !sauvegardes.SuiviSain ? "Suivi indisponible" : sauvegardes.Etat.Actif ? "Suivi : ACTIVÉ" : "Suivi : DÉSACTIVÉ", bouton))
+            {
+                // Les interactions déjà en cours avant le changement ne comptent pas.
+                EffacerInteractions();
+                sauvegardes.Etat.Actif = !sauvegardes.Etat.Actif;
+            }
+        }
+        finally { GUI.enabled = precedent; }
+
+    }
+
+    private void OnGUI()
+    {
+        if (!visible) return;
+        Styles(); GUI.depth = -1000;
+        Matrix4x4 ancienne = GUI.matrix;
+        GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(Screen.width / 1568f, Screen.height / 882f, 1));
+        try
+        {
+            if (!ouvert)
+            {
+                if (GUI.Button(new Rect(139, 545, 212, 76), messagesNonLus > 0 ? "Suivi du club\n" + messagesNonLus + " message(s) !" : "Suivi du club\nAPERÇU", bouton)) Ouvrir();
+                return;
+            }
+            if (vue.DiscussionOuverte && lecture != null && sauvegardes != null && sauvegardes.Etat != null && sauvegardes.SuiviSain)
+            {
+                try { vue.DessinerScene(new Rect(0, 0, 1568, 882), lecture.AdultesConfirmes(confirms), sauvegardes.Etat, lecture.Jour(), bureau, panneau); }
+                catch (Exception e) { vue.FermerDiscussion(); Logger.LogWarning("Discussion indisponible : " + e.Message); }
+                return;
+            }
+            GUI.Box(new Rect(340, 90, 890, 720), GUIContent.none, panneau);
+            Texture2D image = onglet == 2 ? creche : cabinet;
+            if (image != null) GUI.DrawTexture(new Rect(350, 100, 870, 700), image, ScaleMode.ScaleAndCrop);
+            // L'image est posée sur un fond opaque : le voile ne révèle pas le jeu derrière.
+            GUI.Box(new Rect(375, 130, 820, 630), GUIContent.none, panneauInterieur);
+            GUI.Label(new Rect(400, 140, 670, 35), "Suivi du club — version expérimentale", titre);
+            if (GUI.Button(new Rect(1110, 140, 60, 40), "X", bouton)) Fermer();
+            if (GUI.Button(new Rect(400, 190, 230, 55), "Grossesses", onglet == 0 ? boutonActif : bouton)) onglet = 0;
+            if (GUI.Button(new Rect(660, 190, 230, 55), "Lactation", onglet == 1 ? boutonActif : bouton)) onglet = 1;
+            if (GUI.Button(new Rect(920, 190, 230, 55), "Crèche", onglet == 2 ? boutonActif : bouton)) onglet = 2;
+            if (sauvegardes != null && sauvegardes.Etat != null && lecture != null && sauvegardes.SuiviSain)
+            {
+                try { VerifierJour(lecture.Jour()); }
+                catch (Exception e) { sauvegardes.SuspendreSuivi("lecture du jour impossible."); Logger.LogWarning("Jour indisponible : " + e.Message); }
+            }
+            string statut = sauvegardes == null ? "Persistance indisponible : aucun réglage ne peut être modifié." : sauvegardes.Statut;
+            if (bonusRevenus != null && !bonusRevenus.Disponible)
+                statut = "Économie bloquée : résultat incertain. Ne sauvegardez pas ; rechargez une copie et vérifiez le solde.";
+            GUI.Label(new Rect(400, 255, 740, 45), statut, texte);
+            if (sauvegardes != null && !sauvegardes.SuiviSain)
+            {
+                GUI.Label(new Rect(400, 315, 740, 100), "Suivi suspendu pour protéger vos données. Rechargez une sauvegarde et ses données du mod cohérentes.", texte);
+                return;
+            }
+            if (onglet == 0 && lecture != null && sauvegardes != null && sauvegardes.Etat != null)
+            {
+                bool ancienEtatGUI = GUI.enabled;
+                try
+                {
+                    GUI.enabled = ancienEtatGUI && sauvegardes.SuiviSain;
+                    EtatActiveGUI();
+                    int jour = lecture.Jour();
+                    var profils = lecture.AdultesConfirmes(confirms);
+                    vue.Dessiner(new Rect(400, 355, 750, 375), profils, sauvegardes.Etat, jour);
+                }
+                catch (Exception e) { GUI.Label(new Rect(400, 355, 740, 80), "Lecture indisponible : " + e.Message, texte); }
+                finally { GUI.enabled = ancienEtatGUI; }
+            }
+            else if ((onglet == 1 || onglet == 2) && lecture != null && sauvegardes != null && sauvegardes.Etat != null)
+            {
+                bool ancienEtatGUI = GUI.enabled;
+                try
+                {
+                    GUI.enabled = ancienEtatGUI && sauvegardes.SuiviSain;
+                    int jour = lecture.Jour();
+                    var profils = lecture.AdultesConfirmes(confirms);
+                    vue.DessinerSynthese(new Rect(400, 315, 750, 415), profils, sauvegardes.Etat, jour, onglet == 2, bonusRevenus != null && bonusRevenus.Disponible && evenements != null && sauvegardes.SuiviSain, bonusRevenus != null && bonusRevenus.DepenseDisponible && sauvegardes.SuiviSain, EffacerInteractions);
+                }
+                catch (Exception e) { GUI.Label(new Rect(400, 315, 740, 80), "Lecture indisponible : " + e.Message, texte); }
+                finally { GUI.enabled = ancienEtatGUI; }
+            }
+            else GUI.Label(new Rect(400, 315, 740, 80), "Chargez une sauvegarde compatible pour consulter le suivi.", texte);
+        }
+        finally { GUI.matrix = ancienne; }
+    }
+    private void OnDestroy()
+    {
+        Fermer();
+        SceneManager.sceneLoaded -= SceneChargee;
+        if (evenements != null) evenements.Dispose();
+        if (ventes != null) ventes.Dispose();
+        if (sauvegardes != null) sauvegardes.Dispose();
+        if (fond != null) Destroy(fond);
+        if (voile != null) Destroy(voile);
+        if (rose != null) Destroy(rose);
+        if (roseActif != null) Destroy(roseActif);
+        if (cabinet != null) Destroy(cabinet);
+        if (creche != null) Destroy(creche);
+        if (bureau != null) Destroy(bureau);
+    }
+}
+
