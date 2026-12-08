@@ -28,7 +28,7 @@ if ! command -v mcs >/dev/null 2>&1; then
   echo "Compilateur Mono mcs introuvable. Rien n'a été modifié." >&2
   exit 1
 fi
-for fichier in "$CORE/0Harmony.dll" "$MANAGED/mscorlib.dll" "$MANAGED/UnityEngine.CoreModule.dll" "$SRC/ia/consignes.txt" "$SRC/ia/personnalites.txt" "$SRC/../assets-mod/cabinet-medical.jpg" "$SRC/../assets-mod/creche.jpg"; do
+for fichier in "$CORE/0Harmony.dll" "$MANAGED/mscorlib.dll" "$MANAGED/UnityEngine.CoreModule.dll" "$SRC/ia/consignes.txt" "$SRC/ia/personnalites.txt" "$SRC/ia/modele.txt" "$SRC/../assets-mod/cabinet-medical.jpg" "$SRC/../assets-mod/creche.jpg"; do
   if [ ! -f "$fichier" ]; then echo "Fichier requis introuvable : $fichier. Rien n'a été modifié." >&2; exit 1; fi
 done
 TEMP="$(mktemp -d)"
@@ -52,12 +52,12 @@ mcs -target:library \
   -r:"$MANAGED/UnityEngine.UIModule.dll" \
   "$SRC/VenusEtat.cs" "$SRC/VenusLectureJeu.cs" "$SRC/VenusRessources.cs" "$SRC/VenusConsentement.cs" "$SRC/VenusDialogues.cs" "$SRC/VenusProfilUI.cs" "$SRC/VenusApercuConnecte.cs" \
   "$SRC/VenusStockage.cs" "$SRC/VenusSession.cs" "$SRC/VenusSauvegardeIntegration.cs" "$SRC/VenusNotifications.cs" \
-  "$SRC/VenusSuiviInteractions.cs" "$SRC/VenusEvenementsJeu.cs" "$SRC/VenusGestionEvenements.cs" "$SRC/VenusPontVentes.cs"
+  "$SRC/VenusSuiviInteractions.cs" "$SRC/VenusEvenementsJeu.cs" "$SRC/VenusRepos.cs" "$SRC/VenusPontRepos.cs" "$SRC/VenusGestionEvenements.cs" "$SRC/VenusPontVentes.cs"
 
 # Les fichiers utilisateur ne sont jamais écrasés à une mise à jour.
 IA="$JEU/BepInEx/config/VenusClubIA"
 mkdir -p "$IA"
-for fichier in consignes.txt personnalites.txt; do
+for fichier in consignes.txt personnalites.txt modele.txt; do
   if [ ! -e "$IA/$fichier" ]; then cp -- "$SRC/ia/$fichier" "$IA/$fichier"; fi
 done
 

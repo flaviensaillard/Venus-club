@@ -1,0 +1,3 @@
+# Facultatif : ajouter ci-dessous le nom exact d'un modèle présent dans « ollama list ».
+# Laisser ce fichier sans nom utilise le premier modèle trouvé par Ollama.
+# Un nom indiqué mais absent ne sera pas remplacé automatiquement par un autre modèle.

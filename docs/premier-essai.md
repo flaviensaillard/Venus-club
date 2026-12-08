@@ -35,8 +35,14 @@ Le script vérifie certains fichiers du jeu et BepInEx ainsi que le compilateur 
 
 Les ressources et le code ont été vérifiés hors jeu avec des doubles BepInEx/Harmony ; cela ne prouve pas le comportement des véritables hooks. Le ZIP ancien dans `livrables/` ne représente pas nécessairement cette version : ne pas l'utiliser pour cet essai.
 
-## 4. Quand l'essai sera demandé
+## 4. Essai complet
 
 Lancer le jeu avec Proton Experimental, charger une copie de partie, vérifier que l'interface s'ouvre, puis observer les messages et le journal BepInEx. Le suivi et les fonctions économiques réelles restent désactivés par défaut ; les opérations d'argent demandent une confirmation distincte. Les ventes, frais et sauvegardes ne sont pas encore validés en jeu : il existe un risque de désynchronisation entre la partie et le fichier du mod. Ne pas utiliser une partie précieuse sans copie.
 
 Ollama doit tourner localement pour les réponses générées ; sinon le texte de secours est utilisé. Les noms, messages et extraits de mémoire sont transmis au serveur Ollama local ; les sauvegardes du mod ne sont pas synchronisées atomiquement avec celles du jeu.
+
+## Modèle et limites importantes
+
+Pour utiliser un modèle précis plutôt que le premier disponible, inscrivez son nom exact (`ollama list`) sur une ligne dans `BepInEx/config/VenusClubIA/modele.txt`, dans le dossier du jeu. Le fichier et les autres consignes sont conservés lors des mises à jour. Si le modèle choisi est absent, le mod utilise les textes de secours, sans sélectionner silencieusement un autre modèle. Ollama doit être démarré sur le même PC.
+
+Le repos après naissance tente d'empêcher l'affectation en cabine pendant la convalescence. Il dépend d'un hook expérimental et d'un suivi sain et actif : en cas d'incompatibilité ou d'erreur, le jeu peut laisser travailler la fille ; consulter le journal BepInEx. L'affichage du portrait natif en pied n'est pas garanti. Les réponses libres influencent la mémoire narrative, mais ne modifient pas les statistiques natives du jeu ; les choix de soutien agissent sur le bien-être propre au mod. Le modèle réel, les hooks et l'ensemble des sauvegardes restent à vérifier dans le jeu.

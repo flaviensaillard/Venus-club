@@ -13,6 +13,8 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private VenusMod.LectureJeu lecture;
     private VenusMod.IntegrationSauvegardes sauvegardes;
     private VenusMod.EvenementsJeu evenements;
+    private VenusMod.PontRepos pontRepos;
+    private float messageReposJusqua;
     private VenusMod.BonusRevenusJeu bonusRevenus;
     private PontVentesSoiree ventes;
     private readonly System.Random tirages = new System.Random();
@@ -42,6 +44,8 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         catch (Exception e) { Logger.LogWarning("Persistance indisponible : " + e.Message); }
         try { evenements = new VenusMod.EvenementsJeu(InteractionTerminee, message => Logger.LogWarning(message)); }
         catch (Exception e) { Logger.LogWarning("Suivi des interactions indisponible : " + e.Message); }
+        try { pontRepos = new VenusMod.PontRepos(ReposNecessaire, () => messageReposJusqua = Time.unscaledTime + 4f, message => Logger.LogWarning(message)); }
+        catch (Exception e) { Logger.LogWarning("Repos postnatal non bloqué : " + e.Message); }
         try { ventes = new PontVentesSoiree(VenteAutomatique, RapportSoiree, message => Logger.LogWarning(message)); }
         catch (Exception e) { Logger.LogWarning("Ventes automatiques indisponibles : " + e.Message); }
         if (sauvegardes != null) sauvegardes.SessionChangee = EffacerInteractions;
@@ -74,6 +78,14 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             return false;
         }
         return true;
+    }
+
+    private bool ReposNecessaire(object personne)
+    {
+        if (lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain || !sauvegardes.Etat.Actif) return false;
+        int jour = lecture.Jour();
+        if (!VerifierJour(jour)) return false;
+        return VenusMod.ReposApresNaissance.DoitBloquer(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), personne, jour);
     }
 
     private void InteractionTerminee(object personne, VenusMod.Protection protection)
@@ -247,6 +259,12 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
 
     private void OnGUI()
     {
+        if (Time.unscaledTime < messageReposJusqua)
+        {
+            Styles(); GUI.depth = -1000;
+            GUI.Box(new Rect(20, 20, 500, 62), GUIContent.none, panneau);
+            GUI.Label(new Rect(35, 30, 470, 45), "Convalescence : cette fille doit encore se reposer.", texte);
+        }
         if (!visible) return;
         Styles(); GUI.depth = -1000;
         Matrix4x4 ancienne = GUI.matrix;
@@ -324,6 +342,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         Fermer();
         SceneManager.sceneLoaded -= SceneChargee;
         if (evenements != null) evenements.Dispose();
+        if (pontRepos != null) pontRepos.Dispose();
         if (ventes != null) ventes.Dispose();
         if (sauvegardes != null) sauvegardes.Dispose();
         if (fond != null) Destroy(fond);

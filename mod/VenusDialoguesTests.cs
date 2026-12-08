@@ -7,6 +7,11 @@ public static class VenusDialoguesTests
     public static void Main(string[] args)
     {
         V(ScenariosGrossesse.Tous.Length > 4, "plus de quatre sujets");
+        var installes = new[] { "autre:latest", "choisi:latest" };
+        V(OllamaDialogues.ChoisirModele(installes, null) == "autre:latest", "premier modèle par défaut");
+        V(OllamaDialogues.ChoisirModele(installes, "choisi:latest") == "choisi:latest", "modèle explicitement choisi");
+        V(OllamaDialogues.ChoisirModele(installes, "absent:latest") == null, "aucun remplacement silencieux du modèle choisi");
+        V(OllamaDialogues.LireNomModele("# Commentaire\n\nchoisi:latest\n") == "choisi:latest", "lecture du modèle préféré");
         foreach (var s in ScenariosGrossesse.Tous) V(!String.IsNullOrEmpty(s.Titre) && !String.IsNullOrEmpty(s.Consigne) && !String.IsNullOrEmpty(s.Texte), "scénario complet");
         var p = new ProfilJeu { Nom = "NEPASENVOYER", Dossier = "f", Age = 24, Energie = 20, Affection = 40, Ouverture = 30, BratFactor = 2 };
         var e = new PersonnageEtat { Identifiant = "f", Age = 24, MajoriteConfirmee = true };
@@ -29,7 +34,7 @@ public static class VenusDialoguesTests
             ia.Configurer(Environment.GetEnvironmentVariable("VENUS_TEST_IA"));
             ia.Generer(ScenariosGrossesse.Tous[0], p, e, 4, "Ma réponse au clavier", x => { resultat = x; signal.Set(); });
             V(signal.WaitOne(10000), "réponse asynchrone dans le délai");
-            V(args[0] == "offline" ? resultat == null : resultat == "Réponse simulée.", "réponse locale ou secours lu");
+            V(args[0] == "offline" || args[0] == "missing" ? resultat == null : resultat == "Réponse simulée.", "réponse locale ou secours lu");
             bool refuse = false; p.Age = 17;
             try { new OllamaDialogues().Generer(ScenariosGrossesse.Tous[0], p, e, x => {}); } catch (ArgumentException) { refuse = true; }
             V(refuse, "mineure refusée");
