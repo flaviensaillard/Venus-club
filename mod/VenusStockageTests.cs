@@ -1,32 +1,6 @@
-// Harnais autonome : le veritable mod utilisera UnityEngine.JsonUtility.
-// Cet adaptateur permet de tester les regles de stockage hors de Unity.
 using System;
 using System.IO;
-using System.Runtime.Serialization.Json;
-using System.Text;
 using VenusMod;
-
-namespace UnityEngine
-{
-    public static class JsonUtility
-    {
-        public static string ToJson(object value, bool prettyPrint)
-        {
-            var serializer = new DataContractJsonSerializer(value.GetType());
-            using (var stream = new MemoryStream())
-            {
-                serializer.WriteObject(stream, value);
-                return Encoding.UTF8.GetString(stream.ToArray());
-            }
-        }
-        public static T FromJson<T>(string value)
-        {
-            var serializer = new DataContractJsonSerializer(typeof(T));
-            using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(value)))
-                return (T)serializer.ReadObject(stream);
-        }
-    }
-}
 
 public static class VenusStockageTests
 {
@@ -48,6 +22,7 @@ public static class VenusStockageTests
             depot.Enregistrer("save.sav_1", original, etat);
             Verifier(File.ReadAllText(original) == "partie originale", "sauvegarde du jeu intacte");
             Verifier(depot.Charger("save.sav_1", original).DernierJour == 4, "restauration");
+            Verifier(File.ReadAllText(Directory.GetFiles(Path.Combine(baseDir, "mod"), "*.json")[0]).Contains("\"Etat\""), "état réellement sérialisé");
             etat.DernierJour = 5;
             depot.Enregistrer("save.sav_1", original, etat);
             Verifier(depot.Charger("save.sav_1", original).DernierJour == 5, "remplacement annexe");

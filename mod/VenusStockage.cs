@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
-using UnityEngine;
+using System.Runtime.Serialization.Json;
 
 namespace VenusMod
 {
@@ -51,7 +51,9 @@ namespace VenusMod
             string chemin = CheminSlot(nomSlot);
             if (!File.Exists(chemin)) return null;
             string empreinte = EmpreinteFichier(cheminSauvegarde);
-            EnveloppePartie contenu = JsonUtility.FromJson<EnveloppePartie>(File.ReadAllText(chemin, Encoding.UTF8));
+            EnveloppePartie contenu;
+            using (var fichier = File.OpenRead(chemin))
+                contenu = (EnveloppePartie)new DataContractJsonSerializer(typeof(EnveloppePartie)).ReadObject(fichier);
             if (contenu == null || contenu.Version != 1 || contenu.Etat == null ||
                 !String.Equals(contenu.EmpreinteSauvegarde, empreinte, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Données du mod incompatibles ou sauvegarde du jeu modifiée ; aucune donnée n'a été appliquée.");
@@ -65,7 +67,17 @@ namespace VenusMod
             if (etat == null) throw new ArgumentNullException("etat");
             string chemin = CheminSlot(nomSlot);
             var enveloppe = new EnveloppePartie { EmpreinteSauvegarde = EmpreinteFichier(cheminSauvegarde), Etat = etat };
-            string json = JsonUtility.ToJson(enveloppe, true);
+            string json;
+            var serializer = new DataContractJsonSerializer(typeof(EnveloppePartie));
+            using (var flux = new MemoryStream())
+            {
+                serializer.WriteObject(flux, enveloppe);
+                flux.Position = 0;
+                var verification = (EnveloppePartie)serializer.ReadObject(flux);
+                if (verification == null || verification.Etat == null || verification.Etat.Personnages == null || verification.Etat.Alertes == null)
+                    throw new InvalidDataException("La vérification des données du mod a échoué ; fichier précédent conservé.");
+                json = Encoding.UTF8.GetString(flux.ToArray());
+            }
             Directory.CreateDirectory(dossier);
             string temporaire = Path.Combine(dossier, ".tmp-" + Guid.NewGuid().ToString("N"));
             try

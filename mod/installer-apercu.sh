@@ -18,6 +18,8 @@ trap 'rm -rf -- "$TEMP"' EXIT
 
 mcs -target:library \
   -out:"$TEMP/VenusClubApercu.dll" \
+  -r:"$MANAGED/System.Runtime.Serialization.dll" \
+  -r:"$MANAGED/System.Xml.dll" \
   -r:"$CORE/BepInEx.dll" \
   -r:"$CORE/0Harmony.dll" \
   -r:"$MANAGED/UnityEngine.dll" \
