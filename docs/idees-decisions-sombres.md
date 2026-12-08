@@ -50,3 +50,12 @@ Le patron apprend qu'un même client important a déjà agressé plusieurs emplo
 - **La victime apprend la vérité** : une fille découvre que le patron connaissait le danger avant l'incident. Il peut avouer, continuer à mentir ou tenter de persuader les autres qu'elle invente l'histoire.
 
 Ces pistes sont uniquement narratives pour l'instant ; les personnages gardent leur autonomie et leur mémoire. Elles ne sont pas implémentées ni validées en jeu.
+
+## Quatre pistes supplémentaires retenues par le joueur
+
+- **L'avertissement ignoré** : une fille adulte signale qu'une collègue est en danger ; le patron peut l'ignorer pour éviter un scandale, et elle pourra ensuite lui rappeler qu'il savait.
+- **Le client protégé** : le client récidiviste propose de payer pour étouffer l'affaire. Le patron peut refuser ou accepter ; les filles peuvent découvrir progressivement ce marché.
+- **L'alliée retournée** : une fille adulte aide sa collègue ; le patron menace de lui retirer une aide essentielle. Sa collègue peut croire qu'elle l'a abandonnée volontairement.
+- **La deuxième victime** : après une première plainte étouffée, le patron laisse le client revenir ; une autre fille adulte l'accuse à son tour et le premier témoignage ignoré revient dans l'histoire.
+
+Ces scénarios sont retenus comme idées, pas encore implémentés. Leurs liens, conséquences, mémoire croisée et conditions de déclenchement restent à concevoir.
