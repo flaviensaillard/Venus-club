@@ -203,3 +203,7 @@ Forfait de crèche expérimental fixé à 50 $ par enfant en crèche et journée
 ### Fondations des intrigues et exploration Ollama/jeu
 
 Voir `docs/chantier-intrigues.md` : ajout d'un modèle persistant facultatif pour clients fictifs, incidents, décisions et connaissances séparées par personnage ; un mécanisme explicite permet de transmettre uniquement une connaissance déjà acquise. Ajout d'une génération de réplique Ollama basée sur ce contexte filtré et de textes de secours. Aucun lien automatique avec le jeu ni écran ne présente encore ces intrigues ; le client et l'incident ne sont pas encore générés automatiquement. Tests de stockage et d'isolation entre filles/slots, API simulée et hors ligne, ancienne sauvegarde, suites existantes et compilation Unity avec stubs. Le modèle réel, le matin et les sauvegardes en jeu restent non validés.
+
+### Ébauche de progression des intrigues
+
+Ajout d'un moteur hors jeu pour une branche plainte → retour → deuxième plainte → confrontation, choix persistés et transfert explicite de connaissances, avec tests de progression et rechargement. Aucun appel du jeu ou de l'interface, et aucun paiement ou impact natif. Le reste du chantier reste nécessaire avant un essai jouable ; voir `docs/chantier-intrigues.md`.

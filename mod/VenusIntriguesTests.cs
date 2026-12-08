@@ -29,10 +29,30 @@ public static class VenusIntriguesTests
         V(Intrigues.EnregistrerNarration(etat, 2, incident, "Texte fictif.") && !Intrigues.EnregistrerNarration(etat, 2, incident, "autre"), "narration une seule fois");
         etat.Actif = false; V(Intrigues.LirePour(etat, profils, 2, incident, "a") == null && Intrigues.AjouterClient(etat, 2, "x", "y") == null, "suivi suspendu"); etat.Actif = true;
         etat.DernierJour = 3; V(Intrigues.LirePour(etat, profils, 2, incident, "a") == null, "jour antérieur refusé"); etat.DernierJour = -1;
+        var histoire = new EtatPartie { Actif = true }; histoire.Personnages.Add(Fiche("a")); histoire.Personnages.Add(Fiche("b")); histoire.Personnages.Add(Fiche("c"));
+        string dossier = Intrigues.OuvrirDossier(histoire, profils, 4, "Gérard", "client influent", "a", "b", NaturePlainte.RefusIgnore);
+        V(dossier != null && Intrigues.ProchainDossier(histoire, 4).Etape == EtapeIntrigue.Plainte, "plainte en attente");
+        V(!Intrigues.Choisir(histoire, profils, 4, dossier, ChoixIntrigue.AccepterRetour, null), "choix impossible refusé");
+        V(Intrigues.Choisir(histoire, profils, 4, dossier, ChoixIntrigue.Couvrir, null), "plainte couverte");
+        V(Intrigues.ProchainDossier(histoire, 4) == null && !Intrigues.Choisir(histoire, profils, 4, dossier, ChoixIntrigue.ProtegerContrePaiement, null), "une étape par jour");
+        V(Intrigues.Choisir(histoire, profils, 5, dossier, ChoixIntrigue.ProtegerContrePaiement, null), "client protégé");
+        V(!Intrigues.Choisir(histoire, profils, 6, dossier, ChoixIntrigue.Ignorer, "a"), "seconde personne distincte");
+        V(Intrigues.Choisir(histoire, profils, 6, dossier, ChoixIntrigue.Ignorer, "c"), "seconde plainte");
+        var suivi = histoire.DossiersIntrigues[0];
+        V(Intrigues.LirePour(histoire, profils, 6, suivi.IncidentInitial, "c") == null, "pas de mémoire croisée avant échange");
+        V(Intrigues.Choisir(histoire, profils, 7, dossier, ChoixIntrigue.Diviser, null), "confrontation et choix de division");
+        V(suivi.Etape == EtapeIntrigue.Terminee && Intrigues.LirePour(histoire, profils, 7, suivi.IncidentInitial, "c").DecisionConnue == DecisionPlainte.Etouffer && Intrigues.LirePour(histoire, profils, 7, suivi.IncidentSecond, "a") != null, "révélation et mémoire croisée");
+        V(!Intrigues.Choisir(histoire, profils, 8, dossier, ChoixIntrigue.Ecouter, null), "dossier terminé non rejoué");
+        var autreHistoire = new EtatPartie { Actif = true }; autreHistoire.Personnages.Add(Fiche("a"));
+        string autreDossier = Intrigues.OuvrirDossier(autreHistoire, profils, 4, "Client", "trait", "a", null, NaturePlainte.Menaces);
+        V(Intrigues.Choisir(autreHistoire, profils, 4, autreDossier, ChoixIntrigue.Soutenir, null) && Intrigues.ProchainDossier(autreHistoire, 5) == null, "soutien met fin à cette branche");
         string dir = Path.Combine(Path.GetTempPath(), "venus-intrigues-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
         try
         {
             string save = Path.Combine(dir, "save"); File.WriteAllText(save, "jeu"); var stock = new Stockage(Path.Combine(dir, "mod")); stock.Enregistrer("save", save, etat);
+            stock.Enregistrer("histoire", save, histoire);
+            var histoireRelue = stock.Charger("histoire", save);
+            V(histoireRelue.DossiersIntrigues[0].Etape == EtapeIntrigue.Terminee && histoireRelue.DossiersIntrigues[0].ChoixRetour == ChoixIntrigue.ProtegerContrePaiement && Intrigues.LirePour(histoireRelue, profils, 7, suivi.IncidentInitial, "c").DecisionConnue == DecisionPlainte.Etouffer, "étapes et choix conservés après rechargement");
             var lu = stock.Charger("save", save); var contexte = Intrigues.LirePour(lu, profils, 2, incident, "c");
             V(contexte != null && contexte.ClientNom == "Client fictif" && contexte.DecisionConnue == DecisionPlainte.Etouffer && lu.IncidentsIntrigues[0].Narration == "Texte fictif.", "persistance et identité du client");
             var autre = new EtatPartie { Actif = true }; autre.Personnages.Add(Fiche("a")); stock.Enregistrer("autre", save, autre);

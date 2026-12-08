@@ -15,9 +15,15 @@ Ollama est déjà contacté en local avec `/api/tags` puis `/api/generate`, le m
 - La méthode Ollama `GenererIncident` ne transmet que le contexte autorisé de la locutrice, sa mémoire et sa personnalité. Elle produit une réplique bornée, sans modifier les faits ou statistiques ; des textes de secours existent. Le modèle peut néanmoins inventer ou contredire des éléments dans sa prose : les consignes ne constituent pas une garantie.
 - Les nouvelles données sont facultatives dans l'état annexe du slot. Les tests simulent un serveur local Ollama, vérifient l'isolement des connaissances, l'absence de requête pour une fille non informée, la compatibilité d'anciens JSON et la persistance entre slots. Compilation contre les références Unity du jeu avec stubs BepInEx/Harmony ; pas de lancement en jeu ni avec le modèle réel.
 
+## Progression du dossier (hors jeu)
+
+Un premier moteur de progression a été ajouté à `VenusIntrigues.cs` : plainte, retour du client si la plainte est ignorée ou couverte, deuxième plainte impliquant une autre adulte, puis confrontation et partage explicite des faits. Les choix sont enregistrés et les étapes sont espacées d'au moins un jour. Soutenir la personne ou interdire le retour termine cette branche. La protection contre paiement et la division sont pour l'instant **des choix narratifs enregistrés uniquement**, sans transaction ni conséquence de jeu native. Tests simulés de la chaîne, cas refusés, sauvegarde/rechargement et mémoire croisée.
+
+Ce moteur n'est pas encore appelé par l'interface ou le jeu : il ne déclenche aucun événement de lui-même et ne constitue pas une intrigue jouable.
+
 ## Ce qui reste à construire
 
-Il n'y a pour l'instant **ni création automatique de clients et d'incidents par Ollama**, ni raccordement à une soirée, ni file du matin, ni écran du bureau pour ces intrigues, ni actions réelles ou progression des scénarios retenus. Les données et la génération de répliques existent sous forme de fondations testées hors jeu, pas comme une fonctionnalité jouable.
+Il n'y a pour l'instant **ni création automatique de clients et d'incidents par Ollama**, ni raccordement à une soirée, ni file du matin, ni écran du bureau pour ces intrigues, ni actions réelles ou raccordement de la progression des scénarios retenus. Les données et la génération de répliques existent sous forme de fondations testées hors jeu, pas comme une fonctionnalité jouable.
 
 À prévoir : création et validation de propositions d'incidents et de clients (avec secours), horodatage et déduplication d'une nuit vraiment observée, présentation après le rapport natif sans interférence, file persistée, choix et suites (« client protégé », récidive, alliée, retour de bâton), propagation explicite des connaissances et actions de jeu strictement bornées. Une réponse générée peut être affichée comme dialogue, jamais interprétée comme une décision validée.
 
