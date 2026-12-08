@@ -2,7 +2,7 @@
 
 ## Exploration concrète
 
-Dans l'assembly 9.5.0.1, `BoothGameBehavior.EndBoothGame` appelle `StaticFunctions.PassADay(true, true)` : le jour change, une autosauvegarde est demandée, puis la scène du club est chargée. Le planning peut appeler la même méthode sans soirée de cabine : l'incrément du jour, ou `comeFromWork` seul, ne suffit donc pas à prouver une soirée. `ClubBehaviors.DisplayRecap` enregistre un dialogue natif ; `dayRecapOver` est mis à vrai à sa fin. Ces points d'accroche sont candidats, pas encore raccordés aux nouvelles intrigues ni vérifiés en jeu.
+Dans l'assembly 9.5.0.1, `BoothGameBehavior.EndBoothGame` appelle `StaticFunctions.PassADay(true, true)` : le jour change, une autosauvegarde est demandée, puis la scène du club est chargée. Le planning peut appeler la même méthode sans soirée de cabine : l'incrément du jour, ou `comeFromWork` seul, ne suffit donc pas à prouver une soirée. `ClubBehaviors.DisplayRecap` enregistre un dialogue natif ; `dayRecapOver` est mis à vrai à sa fin. Ces points d'accroche sont désormais raccordés expérimentalement, mais pas vérifiés en jeu.
 
 La classe `Client` observée contient type, préférences et état de cabine, sans identifiant personnel persistant démontré. Le pont existant ne sait pas détecter une agression et ne doit pas déduire une agression d'une prestation normale. Les nouveaux clients et incidents sont des éléments narratifs fictifs du mod, distincts des clients natifs.
 
@@ -17,26 +17,26 @@ Ollama est déjà contacté en local avec `/api/tags` puis `/api/generate`, le m
 
 ## Progression du dossier (hors jeu)
 
-Un premier moteur de progression a été ajouté à `VenusIntrigues.cs` : plainte, retour du client si la plainte est ignorée ou couverte, deuxième plainte impliquant une autre adulte, puis confrontation et partage explicite des faits. Les choix sont enregistrés et les étapes sont espacées d'au moins un jour. Soutenir la personne ou interdire le retour termine cette branche. La protection contre paiement et la division sont pour l'instant **des choix narratifs enregistrés uniquement**, sans transaction ni conséquence de jeu native. Tests simulés de la chaîne, cas refusés, sauvegarde/rechargement et mémoire croisée.
+Un premier moteur de progression a été ajouté à `VenusIntrigues.cs` : plainte, retour du client si la plainte est ignorée ou couverte, deuxième plainte impliquant une autre adulte, puis confrontation et partage explicite des faits. Les choix sont enregistrés et les étapes sont espacées d'au moins un jour. Soutenir la personne ou interdire le retour termine cette branche. La protection contre paiement ne verse pas d'argent ; la division n'a pas encore de conséquence spécifique autre qu'un effet d'affection borné. Tests simulés de la chaîne, cas refusés, sauvegarde/rechargement et mémoire croisée.
 
-Ce moteur n'est pas encore appelé par l'interface ou le jeu : il ne déclenche aucun événement de lui-même et ne constitue pas une intrigue jouable.
+Le plugin appelle maintenant ce moteur, mais son fonctionnement réel en jeu n'est pas validé.
 
 ## Préparation de la fermeture
 
 `VenusPontMatin.cs` prépare un hook sur `BoothGameBehavior.EndBoothGame`, distinct de `PassADay` (qui peut être appelé sans soirée en cabine). `PreparationMatin.FermerSoiree` prépare éventuellement un dossier fictif pour le lendemain, au maximum un dossier inachevé, avec déduplication par jour, sans rattrapage et avec contrôle des adultes. Le choix du client et de la nature utilise pour l'instant des listes et un tirage internes, pas Ollama. La sélection se limite aux adultes recrutées ayant déjà une fiche de suivi ; elle ne prouve pas leur présence pendant cette soirée. Ce sont des incidents inventés par le mod, non des faits observés.
 
-**Le hook n'est pas activé dans le plugin** : cela évite de créer en secret des intrigues tant que l'écran et le déroulement ne sont pas prêts. Tests du planificateur et du hook simulé ; aucun test réel de Harmony ou du jeu. Le marqueur n'est durable qu'après sauvegarde du slot actif et reste soumis aux limites de synchronisation des sauvegardes.
+**Le hook est instancié dans le plugin** quand ses signatures sont reconnues ; il est limité aux parties dont le suivi est actif et sain. Tests du planificateur et du hook simulé ; aucun test réel de Harmony ou du jeu. Le marqueur n'est durable qu'après sauvegarde du slot actif et reste soumis aux limites de synchronisation des sauvegardes.
 
 ## Scène de bureau préparée
 
 `VenusIntriguesUI.cs` contient une première scène autonome réutilisant le fond et le portrait natifs quand ils sont disponibles. La plainte initiale et la deuxième plainte demandent une réplique à Ollama avec texte de secours ; les étapes du retour et de la confrontation ont pour l'instant un texte fixe. Le joueur peut reporter ou choisir une réponse. La seconde plainte est préparée avant son affichage et n'est pas recréée au report. La réponse IA arrivée après fermeture est ignorée.
 
-La vue a été testée avec des classes Unity simulées, sans tester son rendu dans le jeu. **Elle n'est pas appelée par le plugin**, pas plus que le pont de fermeture : il reste à brancher l'ouverture après le rapport et à traiter les conséquences avant l'activation. Les choix actuels sont narratifs uniquement. L'interface n'offre pas encore la saisie libre pour ces intrigues.
+La vue est appelée par le plugin au bureau, après vérification de `dayRecapOver` ; un message au club oriente vers le bureau. Elle a été testée avec des classes Unity simulées, sans tester son rendu dans le jeu. La saisie libre transmet le message et les souvenirs de cette fille à Ollama ; une deuxième requête classe le ton. Le pont peut appliquer ±1 d'affection native pour le classement ou un choix explicite, au maximum une fois par fille et par jour, partagé avec les autres dialogues. Échec incertain : suivi suspendu. Absence ou classement ambigu : aucun effet. Le résultat de la classification peut être erroné.
 
 ## Ce qui reste à construire
 
-Il n'y a pour l'instant **ni création automatique de clients et d'incidents par Ollama**, ni raccordement à une soirée, ni file du matin, ni raccordement de l'écran du bureau pour ces intrigues, ni actions réelles ou raccordement de la progression des scénarios retenus. Les données et la génération de répliques existent sous forme de fondations testées hors jeu, pas comme une fonctionnalité jouable.
+Le chantier n'est **pas terminé**. Les clients et les types d'incidents sont encore tirés de listes du mod : Ollama ne les invente pas encore. La chaîne actuelle est limitée à plainte, retour, deuxième plainte et confrontation ; avertissement préalable distinct, alliée retournée, véritables conséquences financières et ramifications supplémentaires restent à construire. Le paiement promis n'est pas versé. Le retour et la confrontation disposent de textes fixes au démarrage ; la saisie libre peut ensuite solliciter Ollama.
 
-À prévoir : création et validation de propositions d'incidents et de clients (avec secours), horodatage et déduplication d'une nuit vraiment observée, présentation après le rapport natif sans interférence, file persistée, choix et suites (« client protégé », récidive, alliée, retour de bâton), propagation explicite des connaissances et actions de jeu strictement bornées. Une réponse générée peut être affichée comme dialogue, jamais interprétée comme une décision validée.
+Le raccordement au jeu, le timing après rapport, le portrait, les effets et l'API Ollama réelle restent à vérifier sur PC. Les tests disponibles simulent Harmony, Unity, l'économie et Ollama ; ils ne garantissent pas le comportement en jeu. Les décisions et le dialogue sont conservés à la sauvegarde du slot actif uniquement, pas automatiquement au moment du clic.
 
 L'autosauvegarde du jeu précède les choix du matin et, sur un autre slot, ne reçoit pas automatiquement l'état annexe du mod. Les sauvegardes ne sont pas atomiques : aucun mécanisme n'assure encore la reprise exacte d'une intrigue après crash ou rechargement d'autosave. Essayer seulement sur une copie lorsque la fonctionnalité sera prête.

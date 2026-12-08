@@ -17,6 +17,9 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private float messageReposJusqua;
     private VenusMod.BonusRevenusJeu bonusRevenus;
     private PontVentesSoiree ventes;
+    private PontFermetureIntrigues fermetureIntrigues;
+    private readonly VenusMod.IntriguesUI intriguesVue = new VenusMod.IntriguesUI();
+    private System.Reflection.FieldInfo rapportTermine;
     private readonly System.Random tirages = new System.Random();
     private readonly VenusMod.ProfilUI vue = new VenusMod.ProfilUI();
     private readonly HashSet<string> confirms = VenusMod.PacksConfirmes.Creer();
@@ -33,7 +36,12 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private void Awake()
     {
         clubType = Type.GetType("ClubBehaviors, Assembly-CSharp");
-        vue.ConfigurerIA(Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "config", "VenusClubIA"));
+        string dossierIA = Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "config", "VenusClubIA");
+        vue.ConfigurerIA(dossierIA);
+        intriguesVue.ConfigurerIA(dossierIA);
+        Type booleens = Type.GetType("StaticBooleans, Assembly-CSharp");
+        if (booleens != null) rapportTermine = booleens.GetField("dayRecapOver", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        if (rapportTermine != null && rapportTermine.FieldType != typeof(bool)) rapportTermine = null;
         try
         {
             lecture = new VenusMod.LectureJeu(Type.GetType("GMClubData, Assembly-CSharp"), Type.GetType("GMRecruitmentData, Assembly-CSharp"));
@@ -43,6 +51,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         {
             var pontAffection = new VenusMod.PontAffection(Type.GetType("GirlClass, Assembly-CSharp"), Type.GetType("GMGlobalNumericVariables, Assembly-CSharp"));
             vue.ConfigurerImpact(pontAffection, raison => { if (sauvegardes != null) sauvegardes.SuspendreSuivi(raison); Logger.LogWarning(raison); });
+            intriguesVue.ConfigurerImpact(pontAffection, raison => { if (sauvegardes != null) sauvegardes.SuspendreSuivi(raison); Logger.LogWarning(raison); });
         }
         catch (Exception e) { Logger.LogWarning("Effet des réponses sur l'affection indisponible : " + e.Message); }
         try { bonusRevenus = new VenusMod.BonusRevenusJeu(Type.GetType("GMClubData, Assembly-CSharp")); }
@@ -55,6 +64,8 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         catch (Exception e) { Logger.LogWarning("Repos postnatal non bloqué : " + e.Message); }
         try { ventes = new PontVentesSoiree(VenteAutomatique, RapportSoiree, message => Logger.LogWarning(message)); }
         catch (Exception e) { Logger.LogWarning("Ventes automatiques indisponibles : " + e.Message); }
+        try { fermetureIntrigues = new PontFermetureIntrigues(PreparerIntrigueMatin, message => Logger.LogWarning(message)); }
+        catch (Exception e) { Logger.LogWarning("Fermeture des intrigues indisponible : " + e.Message); }
         if (sauvegardes != null) sauvegardes.SessionChangee = EffacerInteractions;
         SceneManager.sceneLoaded += SceneChargee;
         string repertoire = Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "plugins", "VenusClubAssets");
@@ -73,12 +84,14 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     {
         vue.AnnulerAutorisations();
         vue.FermerDiscussion();
+        intriguesVue.Fermer();
         if (evenements != null) evenements.EffacerEnAttente();
         if (ventes != null) ventes.Effacer();
     }
 
     private void SceneChargee(Scene scene, LoadSceneMode mode)
     {
+        if (ouvert) Fermer();
         EffacerInteractions();
     }
 
@@ -101,6 +114,20 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         int jour = lecture.Jour();
         if (!VerifierJour(jour)) return false;
         return VenusMod.ReposApresNaissance.DoitBloquer(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), personne, jour);
+    }
+
+    private void PreparerIntrigueMatin()
+    {
+        if (lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain || !sauvegardes.Etat.Actif) return;
+        int jour = lecture.Jour();
+        if (!VerifierJour(jour)) return;
+        string id = VenusMod.PreparationMatin.FermerSoiree(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), jour, tirages);
+        if (id != null) Logger.LogInfo("Un dossier fictif est préparé pour le matin. Sauvegardez la partie sur le slot chargé.");
+    }
+    private bool RapportTermine()
+    {
+        try { return rapportTermine != null && (bool)rapportTermine.GetValue(null); }
+        catch { return false; }
     }
 
     private void InteractionTerminee(object personne, VenusMod.Protection protection)
@@ -266,6 +293,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     {
         ouvert = false;
         vue.FermerDiscussion();
+        intriguesVue.Fermer();
         vue.AnnulerAutorisations();
         if (events != null && eventActif) events.enabled = true;
         events = null; eventActif = false;
@@ -310,7 +338,47 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         {
             if (!ouvert)
             {
+                if (lecture != null && sauvegardes != null && sauvegardes.Etat != null && sauvegardes.SuiviSain &&
+                    sauvegardes.Etat.Actif && BureauOuvert() && RapportTermine())
+                {
+                    try
+                    {
+                        int jour = lecture.Jour();
+                        var dossier = VerifierJour(jour) ? VenusMod.Intrigues.ProchainDossier(sauvegardes.Etat, jour) : null;
+                        if (dossier != null && GUI.Button(new Rect(139, 445, 212, 76), "Une fille souhaite\nvous parler", bouton))
+                        {
+                            var profils = lecture.AdultesConfirmes(confirms);
+                            if (intriguesVue.Ouvrir(sauvegardes.Etat, profils, jour, dossier)) Ouvrir();
+                            else Logger.LogWarning("Intrigue en attente : les personnes nécessaires ne sont pas disponibles.");
+                        }
+                    }
+                    catch (Exception e) { Logger.LogWarning("Intrigue indisponible : " + e.Message); }
+                }
+                if (lecture != null && sauvegardes != null && sauvegardes.Etat != null && sauvegardes.SuiviSain &&
+                    sauvegardes.Etat.Actif && !BureauOuvert() && RapportTermine())
+                {
+                    try
+                    {
+                        int jour = lecture.Jour();
+                        if (VerifierJour(jour) && VenusMod.Intrigues.ProchainDossier(sauvegardes.Etat, jour) != null)
+                        {
+                            GUI.Box(new Rect(139, 445, 300, 76), GUIContent.none, panneau);
+                            GUI.Label(new Rect(154, 455, 270, 60), "Une fille souhaite vous parler. Retrouvez-la au bureau.", texte);
+                        }
+                    }
+                    catch (Exception e) { Logger.LogWarning("Notification d'intrigue indisponible : " + e.Message); }
+                }
                 if (GUI.Button(new Rect(139, 545, 212, 76), messagesNonLus > 0 ? "Suivi du club\n" + messagesNonLus + " message(s) !" : "Suivi du club\nAPERÇU", bouton)) Ouvrir();
+                return;
+            }
+            if (intriguesVue.Ouverte)
+            {
+                try
+                {
+                    if (lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain || !RapportTermine() ||
+                        !VerifierJour(lecture.Jour()) || intriguesVue.Dessiner(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), lecture.Jour(), BureauOuvert(), panneau)) Fermer();
+                }
+                catch (Exception e) { Fermer(); Logger.LogWarning("Scène d'intrigue indisponible : " + e.Message); }
                 return;
             }
             if (vue.DiscussionOuverte && lecture != null && sauvegardes != null && sauvegardes.Etat != null && sauvegardes.SuiviSain)
@@ -381,6 +449,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         if (evenements != null) evenements.Dispose();
         if (pontRepos != null) pontRepos.Dispose();
         if (ventes != null) ventes.Dispose();
+        if (fermetureIntrigues != null) fermetureIntrigues.Dispose();
         if (sauvegardes != null) sauvegardes.Dispose();
         if (fond != null) Destroy(fond);
         if (voile != null) Destroy(voile);

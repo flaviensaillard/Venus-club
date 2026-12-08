@@ -15,11 +15,12 @@ namespace UnityEngine
     public sealed class GUIContent { public static GUIContent none = new GUIContent(); }
     public static class GUI
     {
-        public static GUISkin skin = new GUISkin(); public static string Clic;
+        public static GUISkin skin = new GUISkin(); public static string Clic; public static bool enabled = true; public static string Saisie;
+        public static string TextField(Rect r, string text, int max) { if (Saisie == null) return text; var s = Saisie; Saisie = null; return s; }
         public static void DrawTextureWithTexCoords(Rect rect, Texture t, Rect uv) {}
         public static void Box(Rect r, GUIContent c, GUIStyle s) {}
         public static void Label(Rect r, string text, GUIStyle s) {}
-        public static bool Button(Rect r, string text, GUIStyle s) { if (Clic != null && text.StartsWith(Clic)) { Clic = null; return true; } return false; }
+        public static bool Button(Rect r, string text, GUIStyle s) { if (enabled && Clic != null && text.StartsWith(Clic)) { Clic = null; return true; } return false; }
     }
     public static class Resources { public static T Load<T>(string s) where T : class { return null; } }
 }
@@ -40,6 +41,8 @@ public static class VenusIntriguesUITests
         V(ui.Ouvrir(etat, profils, 1, dossier), "réouverture");
         UnityEngine.GUI.Clic = "Étouffer"; V(ui.Dessiner(etat, profils, 1, true, panneau) && dossier.Etape == EtapeIntrigue.RetourClient, "plainte couverte");
         V(!ui.Ouvrir(etat, profils, 1, dossier) && ui.Ouvrir(etat, profils, 2, dossier), "retour le lendemain");
+        UnityEngine.GUI.Saisie = "Je vais t'écouter."; UnityEngine.GUI.Clic = "Répondre";
+        V(!ui.Dessiner(etat, profils, 2, true, panneau) && etat.Personnages[0].SouvenirsDialogues.Exists(x => x.Role == "joueur" && x.Texte == "Je vais t'écouter."), "saisie libre mémorisée sur la bonne fille");
         UnityEngine.GUI.Clic = "Le laisser revenir"; V(ui.Dessiner(etat, profils, 2, true, panneau) && dossier.Etape == EtapeIntrigue.SecondePlainte, "retour autorisé");
         V(ui.Ouvrir(etat, profils, 3, dossier) && dossier.IncidentSecond != null, "seconde plainte préparée");
         string second = dossier.IncidentSecond; UnityEngine.GUI.Clic = "Plus tard"; ui.Dessiner(etat, profils, 3, true, panneau);

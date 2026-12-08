@@ -35,6 +35,12 @@ public static class VenusAffectionTests
         a.affection=50; FauxGlobal.gnv=null; V(pont.Appliquer(etat, profils, profil, fille, 4, -1)==ResultatAffection.Aucun, "données globales absentes"); FauxGlobal.gnv=new FauxNombres();
         a.erreur=true; V(pont.Appliquer(etat, profils, profil, fille, 4, 1)==ResultatAffection.Incertain && a.affection==51, "mutation incertaine");
         V(pont.Appliquer(etat, profils, profil, fille, 4, 1)==ResultatAffection.Aucun, "pas de rejeu après échec partiel");
+        a.erreur=false; fille.DateDebutGrossesse=-1;
+        string client = Intrigues.AjouterClient(etat, 5, "client", "trait");
+        string incident = Intrigues.Signaler(etat, profils, 5, client, "a", null, NaturePlainte.Menaces);
+        V(pont.AppliquerIntrigue(etat, profils, profil, fille, 5, "inconnu", 1) == ResultatAffection.Aucun, "incident inconnu sans effet");
+        V(pont.AppliquerIntrigue(etat, profils, profil, fille, 5, incident, -1) == ResultatAffection.Applique && a.affection == 50, "affection d'intrigue sans grossesse");
+        V(pont.AppliquerIntrigue(etat, profils, profil, fille, 5, incident, 1) == ResultatAffection.Aucun, "même limite quotidienne entre effets");
         V(OllamaDialogues.LireEvaluation("POSITIF") == 1 && OllamaDialogues.LireEvaluation("NEGATIF") == -1 && OllamaDialogues.LireEvaluation("NEUTRE") == 0 && OllamaDialogues.LireEvaluation("POSITIF +100") == 0 && OllamaDialogues.LireEvaluation(null)==0, "classement strict sans valeur arbitraire");
         Console.WriteLine("Tests simulés de l'affection réussis.");
     }

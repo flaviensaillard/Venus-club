@@ -29,6 +29,10 @@ public static class VenusOllamaIntriguesTests
             V(signal.WaitOne(20000), "réponse dans le délai");
             V(args.Length > 0 && args[0] == "offline" ? texte == null : texte == "Réponse simulée.", "réponse ou secours hors ligne");
         }
+        string reponseLibre = "attente"; int evaluation = 9; var fini = new ManualResetEvent(false);
+        ia.GenererIncidentAvecEvaluation(e, profils, a, fa, 2, incident, "Je te soutiens.", (texte, eval) => { reponseLibre = texte; evaluation = eval; fini.Set(); });
+        V(fini.WaitOne(20000), "délai de la saisie libre");
+        V(args.Length > 0 && args[0] == "offline" ? reponseLibre == null && evaluation == 0 : reponseLibre == "Réponse simulée." && evaluation == 1, "classement séparé et secours neutre");
         int appels = 0; string nonAutorise = "attente";
         ia.GenererIncident(e, profils, c, fc, 2, incident, t => { appels++; nonAutorise = t; });
         V(appels == 1 && nonAutorise == null, "personnage non informé n'obtient pas de contexte");

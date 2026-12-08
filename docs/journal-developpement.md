@@ -215,3 +215,7 @@ Ajout d'un pont Harmony sur `EndBoothGame` et d'un planificateur de dossiers fic
 ### Scène d'intrigue préparée
 
 Ajout d'une vue autonome de bureau et de tests avec GUI simulée : choix, report et réouverture, préparation unique de la deuxième plainte, fermeture à la sortie du bureau et annulation des réponses IA tardives. La vue et le hook de fermeture ne sont pas activés dans le plugin ; conséquences réelles et saisie libre pour ces intrigues non implémentées. Voir `docs/chantier-intrigues.md`.
+
+### Raccordement expérimental au matin
+
+Le plugin instancie le pont de fermeture et propose la scène au bureau après `dayRecapOver`. Saisie libre et choix sont mémorisés pour la fille concernée ; classement Ollama strict et choix bornés peuvent influer sur l'affection native, une seule fois par jour et par fille. Tests GUI/Harmony/API simulés et compilation avec stubs ; pas de validation jeu. Les clients et faits restent tirés de listes, paiement et ramifications manquent : le chantier n'est pas terminé. Voir `docs/chantier-intrigues.md`.
