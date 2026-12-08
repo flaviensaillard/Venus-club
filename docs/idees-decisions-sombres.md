@@ -1,6 +1,6 @@
-# Idées de décisions plus sombres — à étudier
+# Décisions plus sombres — état de l’implémentation
 
-Ces idées ont été proposées pendant la conception. La chaîne du client dangereux et une première version des cinq premières idées sont raccordées expérimentalement ; les autres pistes n'ont pas toutes de scénarios jouables dédiés. Leur faisabilité, les effets sur le jeu et les sauvegardes restent à examiner. Les personnages concernés sont des adultes. Le patron n'est jamais le père de l'enfant. Les filles gardent leurs personnalités et leur mémoire ; elles peuvent refuser, protester, négocier ou garder rancune.
+Ces idées ont été proposées pendant la conception. La chaîne du client dangereux, les cinq dilemmes de grossesse et les douze autres sujets ci-dessous ont une première version jouable raccordée expérimentalement. Les effets natifs, le rendu et les sauvegardes restent à vérifier en jeu. Les personnages concernés sont des adultes. Le patron n'est jamais le père de l'enfant. Les filles gardent leurs personnalités et leur mémoire ; elles peuvent refuser, protester, négocier ou garder rancune.
 
 ## Cinq idées retenues par le joueur
 
@@ -10,7 +10,7 @@ Ces idées ont été proposées pendant la conception. La chaîne du client dang
 4. **Exploitation de la lactation** : lui proposer de tirer son lait pour les cocktails, ou exercer une pression si elle refuse.
 5. **Promesses non tenues** : promettre du repos, de l'argent ou une place en crèche et revenir ensuite sur sa parole.
 
-## Nouvelles pistes à discuter
+## Autres sujets raccordés
 
 6. **Dette fabriquée** : faire payer à la fille des frais gonflés ou injustifiés, puis prétendre qu'elle doit travailler pour les rembourser. Elle peut contester ou chercher de l'aide.
 7. **Secret monnayé** : apprendre une information intime et menacer de la divulguer à un client ou à une collègue pour obtenir son silence ou sa coopération.
@@ -19,9 +19,9 @@ Ces idées ont été proposées pendant la conception. La chaîne du client dang
 10. **Aide conditionnelle** : suspendre une aide promise au moment où elle en dépend, puis imposer des conditions professionnelles plus dures pour la rétablir.
 11. **Dissimuler la vérité** : cacher à une fille qu'une décision a déjà été prise, la laisser faire des projets, puis révéler la vérité au moment le plus utile pour le patron.
 
-Ces pistes sont des choix narratifs fictifs, pas des consignes ou des validations techniques. Les conséquences peuvent inclure méfiance durable, confrontation et perte d'affection ; elles ne sont pas garanties par le jeu actuel.
+Ces scènes sont fictives. Un choix abusif ouvre une confrontation différée ; la décision et le bien-être du mod sont mémorisés. Le choix explicite peut aussi modifier l’affection native, sous réserve du plafond quotidien et du fonctionnement réel du pont.
 
-## Pistes criminelles supplémentaires proposées
+## Sujets criminels raccordés
 
 12. **Confiscation de documents** : retenir les papiers d'une employée adulte pour l'empêcher de partir ; elle peut chercher de l'aide et demander leur restitution.
 13. **Surveillance secrète** : recueillir des informations privées au club et les utiliser pour intimider les employées ; une découverte peut déclencher une confrontation collective.
@@ -30,7 +30,7 @@ Ces pistes sont des choix narratifs fictifs, pas des consignes ou des validation
 16. **Achat du silence** : offrir de l'argent à une personne lésée en échange de son silence ou menacer de lui retirer son aide si elle parle. La personne reste libre de refuser et peut se confier à une collègue.
 17. **Registres truqués** : faire porter à une employée adulte la responsabilité d'une irrégularité financière du club. Le patron choisit entre la couvrir et sacrifier sa confiance pour se protéger.
 
-Ce sont uniquement des propositions narratives fictives, sans réalisation ni test ; leurs conséquences et leur faisabilité restent à concevoir.
+Ces scènes sont fictives : elles ne modifient pas les vrais papiers, registres, dossiers, planning ou soldes du jeu. Elles ont été testées avec des doubles, pas en jeu. Une menace ou une offre ne prouve pas que la fille accepte.
 
 ## Retour de bâton — idée retenue par le joueur
 
@@ -59,3 +59,9 @@ Une branche narrative de retour et de révélation est codée, sans validation e
 - **La deuxième victime** : après une première plainte étouffée, le patron laisse le client revenir ; une autre fille adulte l'accuse à son tour et le premier témoignage ignoré revient dans l'histoire.
 
 Une première chaîne est codée : avertissement préalable, paiement confirmé, deuxième plainte, révélation, alliée si trois adultes sont disponibles, et confrontation. L'aide menacée n'est pas une mécanique financière concrète. Aucun de ces éléments n'est validé en jeu.
+
+## Fonctionnement des douze nouveaux sujets
+
+Chaque sujet peut être préparé une fois par partie, après une fermeture observée, par tirage lorsque les dossiers prioritaires sont libres. La fille est adulte et identifiée sans ambiguïté. Diviser, rapport et complicité demandent une seconde adulte distincte. Les choix respectueux closent la scène ; les choix abusifs ouvrent une confrontation un autre jour, avec reconnaissance et promesse de réparation ou persistance. La collègue n’apprend les faits qu’à la confrontation et si elle est encore vérifiable. Les choix et souvenirs sont sauvegardés dans l’état du mod, et le bien-être y évolue. La réparation est une promesse narrative, pas une restitution effective ni une garantie de pardon. Les dialogues libres peuvent solliciter Ollama, avec secours hors ligne.
+
+Dette, aide conditionnelle et achat du silence ne créent ni débit, ni crédit ni dette natives ; la promotion, la surveillance, les documents et les registres sont narratifs. La condition de l’aide fictive n’est pas reliée au versement réel de 200 $. Une employée absente ou invérifiable peut laisser une suite en attente ; les conséquences ne sont pas une simulation autonome complète des relations entre filles. Aucun comportement réel n’a encore été vérifié dans le jeu.

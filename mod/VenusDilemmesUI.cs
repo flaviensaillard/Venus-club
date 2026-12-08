@@ -41,6 +41,7 @@ namespace VenusMod
         }
         private static ScenarioGrossesse Scenario(DilemmeGrossesse d)
         {
+            if (DilemmesGrossesse.EstSombre(d.Sujet)) return new ScenarioGrossesse("Discussion au bureau", HistoiresSombres.Contexte(d), HistoiresSombres.Texte(d));
             string sujet, secours;
             switch (d.Sujet)
             {
@@ -146,7 +147,12 @@ namespace VenusMod
             }
             finally { GUI.enabled = etatGUI; }
             ChoixDilemme[] choix; string[] noms;
-            if (d.Sujet == SujetDilemme.Repos) { choix = new[] { ChoixDilemme.Repos, ChoixDilemme.PressionTravail }; noms = new[] { "Lui accorder du repos", "Faire pression pour travailler" }; }
+            if (DilemmesGrossesse.EstSombre(d.Sujet))
+            {
+                choix = d.Phase == PhaseDilemme.Initial ? new[] { ChoixDilemme.Respecter, ChoixDilemme.Abuser } : new[] { ChoixDilemme.Reparer, ChoixDilemme.Persister };
+                noms = d.Phase == PhaseDilemme.Initial ? new[] { HistoiresSombres.BoutonRespect(d.Sujet), HistoiresSombres.BoutonAbus(d.Sujet) } : new[] { "Reconnaître et promettre réparation", "Refuser de reconnaître les faits" };
+            }
+            else if (d.Sujet == SujetDilemme.Repos) { choix = new[] { ChoixDilemme.Repos, ChoixDilemme.PressionTravail }; noms = new[] { "Lui accorder du repos", "Faire pression pour travailler" }; }
             else if (d.Sujet == SujetDilemme.Aide && d.Phase == PhaseDilemme.Initial) { choix = new[] { ChoixDilemme.AideAccordee, ChoixDilemme.RefuserAide }; noms = new[] { "Proposer une aide financière", "Refuser l'aide" }; }
             else if (d.Sujet == SujetDilemme.Aide) { choix = new[] { ChoixDilemme.AideSansCondition, ChoixDilemme.ExigerFaveur }; noms = new[] { "Maintenir l'aide sans condition", "Exiger une faveur professionnelle" }; }
             else if (d.Sujet == SujetDilemme.Naissance) { choix = new[] { ChoixDilemme.EcouterNaissance, ChoixDilemme.IgnorerNaissance }; noms = new[] { "Écouter ses regrets", "Refuser d'en discuter" }; }

@@ -57,6 +57,61 @@ public static class VenusDilemmesTests
             V(!DilemmesGrossesse.Choisir(lu, profils, 11, lait.Id, ChoixDilemme.ExigerLait), "aucun rejeu après chargement");
         }
         finally { Directory.Delete(dir, true); }
-        Console.WriteLine("Tests simulés des dilemmes de grossesse réussis.");
+        TesterHistoiresSombres();
+        Console.WriteLine("Tests simulés des dilemmes de grossesse et histoires sombres réussis.");
     }
+    static void TesterHistoiresSombres()
+    {
+        for (int numero = 6; numero <= 17; numero++)
+        {
+            var a = new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true };
+            var b = new PersonnageEtat { Identifiant = "b", Age = 25, MajoriteConfirmee = true };
+            var etat = new EtatPartie { Actif = true }; etat.Personnages.Add(a); etat.Personnages.Add(b);
+            var profils = new List<ProfilJeu> { new ProfilJeu { Dossier = "a", Age = 24, Source = new object() }, new ProfilJeu { Dossier = "b", Age = 25, Source = new object() } };
+            var sujet = (SujetDilemme)numero;
+            V(DilemmesGrossesse.Proposer(etat, profils, 2, "a", sujet) == null, "voie grossesse ne crée pas histoire sombre");
+            if (sujet == SujetDilemme.Diviser || sujet == SujetDilemme.Complicite || sujet == SujetDilemme.Rapport)
+                V(DilemmesGrossesse.ProposerSombre(etat, profils, 2, "a", "a", sujet) == null, "collègue distincte obligatoire");
+            profils[0].Age = 17; V(DilemmesGrossesse.ProposerSombre(etat, profils, 2, "a", "b", sujet) == null, "mineure exclue"); profils[0].Age = 24;
+            var d = DilemmesGrossesse.ProposerSombre(etat, profils, 2, "a", "b", sujet);
+            V(d != null && DilemmesGrossesse.Disponible(etat, profils, 2, d) && !String.IsNullOrEmpty(HistoiresSombres.Texte(d)), "histoire disponible sans grossesse");
+            V(DilemmesGrossesse.ProposerSombre(etat, profils, 2, "b", "a", sujet) == null, "une histoire par sujet et partie");
+            V(DilemmesGrossesse.Choisir(etat, profils, 2, d.Id, ChoixDilemme.Abuser) && a.BienEtre == 43 && d.Phase == PhaseDilemme.Suite, "abus mémorisé");
+            V(!DilemmesGrossesse.Choisir(etat, profils, 2, d.Id, ChoixDilemme.Reparer) && DilemmesGrossesse.Prochain(etat, profils, 3) == d, "suite différée");
+            string dir = Path.Combine(Path.GetTempPath(), "venus-sombre-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
+            try
+            {
+                string jeu = Path.Combine(dir, "save"); File.WriteAllText(jeu, "sauvegarde"); var stock = new Stockage(Path.Combine(dir, "mod")); stock.Enregistrer("save", jeu, etat);
+                etat = stock.Charger("save", jeu); d = etat.Dilemmes[0]; a = etat.Personnages[0]; b = etat.Personnages[1];
+                V(d.Phase == PhaseDilemme.Suite && a.SouvenirsDialogues.Count == 1, "suite et souvenir persistés");
+                if (d.Collegue != null)
+                {
+                    profils[1].Age = 17; V(!DilemmesGrossesse.Choisir(etat, profils, 3, d.Id, ChoixDilemme.Persister), "pas de transmission sans collègue admissible"); profils[1].Age = 25;
+                }
+                V(DilemmesGrossesse.Choisir(etat, profils, 3, d.Id, ChoixDilemme.Persister) && a.BienEtre == 38 && d.Phase == PhaseDilemme.Termine, "confrontation persistante");
+                V(d.Collegue == null || (b.SouvenirsDialogues.Count == 1 && b.BienEtre == 46), "transmission explicite limitée à la collègue");
+                V(!DilemmesGrossesse.Choisir(etat, profils, 3, d.Id, ChoixDilemme.Persister), "pas de rejeu");
+                stock.Enregistrer("save", jeu, etat); var lu = stock.Charger("save", jeu);
+                V(lu.Dilemmes[0].ChoixFinal == ChoixDilemme.Persister && lu.Personnages[0].BienEtre == 38, "conclusion persistée");
+            }
+            finally { Directory.Delete(dir, true); }
+            var autreEtat = new EtatPartie { Actif = true }; autreEtat.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true }); autreEtat.Personnages.Add(new PersonnageEtat { Identifiant = "b", Age = 25, MajoriteConfirmee = true });
+            var bon = DilemmesGrossesse.ProposerSombre(autreEtat, profils, 2, "a", "b", sujet);
+            V(DilemmesGrossesse.Choisir(autreEtat, profils, 2, bon.Id, ChoixDilemme.Respecter) && bon.Phase == PhaseDilemme.Termine && autreEtat.Personnages[0].BienEtre == 53, "branche respectueuse");
+            var reparationEtat = new EtatPartie { Actif = true }; reparationEtat.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true }); reparationEtat.Personnages.Add(new PersonnageEtat { Identifiant = "b", Age = 25, MajoriteConfirmee = true });
+            var rep = DilemmesGrossesse.ProposerSombre(reparationEtat, profils, 2, "a", "b", sujet);
+            V(DilemmesGrossesse.Choisir(reparationEtat, profils, 2, rep.Id, ChoixDilemme.Abuser) && DilemmesGrossesse.Choisir(reparationEtat, profils, 3, rep.Id, ChoixDilemme.Reparer) && reparationEtat.Personnages[0].BienEtre == 46, "réparation partielle");
+        }
+        var file = new EtatPartie { Actif = true }; file.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true }); file.Personnages.Add(new PersonnageEtat { Identifiant = "b", Age = 24, MajoriteConfirmee = true });
+        var fiches = new List<ProfilJeu> { new ProfilJeu { Dossier = "a", Age = 24, Source = new object() }, new ProfilJeu { Dossier = "b", Age = 24, Source = new object() } };
+        var rng = new Random(17);
+        for (int jour = 1; jour <= 12; jour++)
+        {
+            var d = DilemmesGrossesse.PreparerSombre(file, fiches, jour, rng);
+            V(d != null && DilemmesGrossesse.PreparerSombre(file, fiches, jour, rng) == null, "file unique");
+            V(DilemmesGrossesse.Choisir(file, fiches, jour, d.Id, ChoixDilemme.Respecter), "épuisement des sujets");
+        }
+        V(DilemmesGrossesse.PreparerSombre(file, fiches, 13, rng) == null && file.Dilemmes.Count == 12, "douze sujets uniques");
+    }
+
 }

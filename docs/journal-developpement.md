@@ -239,3 +239,8 @@ Ajout d'un modèle persistant distinct par fille et par cycle pour repos, aide e
 ### Raccordement des dilemmes grossesse
 
 Les cinq dilemmes sont proposés dans la file après une fermeture de cabine, présentés au bureau après rapport, avec texte Ollama/secours, saisie libre et choix persistés. Versement d'aide à 200 $ après confirmation, et suspension en cas de résultat incertain. Tests de GUI simulée, suite de promesse, transaction fictive, priorité du matin, isolation, API et compilation avec stubs. Ni le jeu ni Ollama réel ne sont validés ; les autres propositions consignées ne sont pas toutes implémentées. Voir `docs/chantier-intrigues.md`.
+
+
+## Douze scènes sombres supplémentaires — préparation de l’essai
+
+Les douze propositions restantes ont une première implémentation raccordée au matin et au bureau, avec confrontation différée après abus, souvenirs et bien-être par adulte, et transmission explicite pour les sujets à deux personnages. Les effets des papiers, registres, dettes, surveillance, offres et réparations sont narratifs, sans modification du jeu natif. Tests des douze sujets et des deux branches, file, admissibilité, persistance, interface simulée, API Ollama simulée, scripts et compilation Unity avec stubs ; aucune validation dans le jeu ni avec le modèle local réel. Voir `premier-essai.md` pour la procédure et les limites.

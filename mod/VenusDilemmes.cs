@@ -4,13 +4,14 @@ using System.Runtime.Serialization;
 
 namespace VenusMod
 {
-    public enum SujetDilemme { Repos = 1, Aide = 2, Naissance = 3, Lait = 4, Promesse = 5 }
-    public enum ChoixDilemme { Repos = 1, PressionTravail = 2, RefuserAide = 3, AideAccordee = 4, AideSansCondition = 5, ExigerFaveur = 6, EcouterNaissance = 7, IgnorerNaissance = 8, RespecterLait = 9, ExigerLait = 10, PromettreRepos = 11, TenirPromesse = 12, RomprePromesse = 13, RefuserPromesse = 14 }
+    public enum SujetDilemme { Repos = 1, Aide = 2, Naissance = 3, Lait = 4, Promesse = 5, Dette = 6, Secret = 7, Dossier = 8, Diviser = 9, AideConditionnelle = 10, Dissimuler = 11, Documents = 12, Surveillance = 13, Rapport = 14, Complicite = 15, Silence = 16, Registres = 17 }
+    public enum ChoixDilemme { Repos = 1, PressionTravail = 2, RefuserAide = 3, AideAccordee = 4, AideSansCondition = 5, ExigerFaveur = 6, EcouterNaissance = 7, IgnorerNaissance = 8, RespecterLait = 9, ExigerLait = 10, PromettreRepos = 11, TenirPromesse = 12, RomprePromesse = 13, RefuserPromesse = 14, Respecter = 15, Abuser = 16, Reparer = 17, Persister = 18 }
     public enum PhaseDilemme { Initial = 1, Suite = 2, Termine = 3 }
     [Serializable]
     public sealed class DilemmeGrossesse
     {
         public string Id, Personne;
+        [OptionalField] public string Collegue;
         public SujetDilemme Sujet;
         public PhaseDilemme Phase;
         public int DebutGrossesse, NumeroGrossesse, Accouchement, JourProchain, DernierChoixJour;
@@ -37,6 +38,7 @@ namespace VenusMod
         }
         private static bool MemeCycle(DilemmeGrossesse d, PersonnageEtat p)
         {
+            if (EstSombre(d.Sujet)) return true;
             if (d.Sujet == SujetDilemme.Naissance || d.Sujet == SujetDilemme.Lait) return d.Accouchement == p.DernierAccouchement && d.Accouchement >= 0;
             return p.Enceinte && d.DebutGrossesse == p.DateDebutGrossesse && d.NumeroGrossesse == p.NumeroGrossesse;
         }
@@ -45,13 +47,13 @@ namespace VenusMod
             PersonnageEtat p; ProfilJeu profil;
             return d != null && Trouver(e, d.Id) == d && d.Phase != PhaseDilemme.Termine && Enum.IsDefined(typeof(PhaseDilemme), d.Phase) &&
                 jour >= d.JourProchain && jour > d.DernierChoixJour && Contexte(e, profils, jour, d.Personne, out p, out profil) && MemeCycle(d, p) &&
-                DialogueGrossesse.PeutDiscuter(profil, p, jour);
+                (EstSombre(d.Sujet) || DialogueGrossesse.PeutDiscuter(profil, p, jour));
         }
         // Évite de proposer deux fois le même sujet à la même personne pour le même cycle.
         public static DilemmeGrossesse Proposer(EtatPartie e, IList<ProfilJeu> profils, int jour, string identite, SujetDilemme sujet)
         {
             PersonnageEtat p; ProfilJeu profil;
-            if (!Contexte(e, profils, jour, identite, out p, out profil) || !Enum.IsDefined(typeof(SujetDilemme), sujet) || !DialogueGrossesse.PeutDiscuter(profil, p, jour)) return null;
+            if (!Contexte(e, profils, jour, identite, out p, out profil) || !Enum.IsDefined(typeof(SujetDilemme), sujet) || EstSombre(sujet) || !DialogueGrossesse.PeutDiscuter(profil, p, jour)) return null;
             bool postnatal = sujet == SujetDilemme.Naissance || sujet == SujetDilemme.Lait;
             if (postnatal != !p.Enceinte || (postnatal && !p.EnLactation(jour))) return null;
             if (sujet == SujetDilemme.Naissance)
@@ -77,7 +79,7 @@ namespace VenusMod
                 if (d == null || d.Phase == PhaseDilemme.Termine) continue;
                 PersonnageEtat p; ProfilJeu profil;
                 if (!Contexte(e, profils, jour, d.Personne, out p, out profil)) { actif = true; continue; }
-                if (!MemeCycle(d, p) || !DialogueGrossesse.PeutDiscuter(profil, p, jour))
+                if (!MemeCycle(d, p) || (!EstSombre(d.Sujet) && !DialogueGrossesse.PeutDiscuter(profil, p, jour)))
                 {
                     d.Phase = PhaseDilemme.Termine;
                     p.AjouterSouvenir(jour, "decision", "La période du sujet s'est achevée avant sa conclusion.");
@@ -106,6 +108,42 @@ namespace VenusMod
                 }
             }
             return null;
+        }
+        public static bool EstSombre(SujetDilemme sujet) { return sujet >= SujetDilemme.Dette && sujet <= SujetDilemme.Registres; }
+        public static DilemmeGrossesse ProposerSombre(EtatPartie e, IList<ProfilJeu> profils, int jour, string identite, string collegue, SujetDilemme sujet)
+        {
+            PersonnageEtat p; ProfilJeu profil;
+            if (!EstSombre(sujet) || !Contexte(e, profils, jour, identite, out p, out profil)) return null;
+            if (sujet == SujetDilemme.Diviser || sujet == SujetDilemme.Complicite || sujet == SujetDilemme.Rapport)
+            {
+                PersonnageEtat autre; ProfilJeu autreProfil;
+                if (String.Equals(identite, collegue, StringComparison.OrdinalIgnoreCase) || !Contexte(e, profils, jour, collegue, out autre, out autreProfil)) return null;
+                collegue = autre.Identifiant;
+            }
+            else collegue = null;
+            if (e.Dilemmes == null) e.Dilemmes = new List<DilemmeGrossesse>();
+            // Chaque intrigue a lieu au plus une fois par partie, même si la distribution change.
+            foreach (var existant in e.Dilemmes) if (existant != null && existant.Sujet == sujet) return null;
+            var d = new DilemmeGrossesse { Id = Guid.NewGuid().ToString("N"), Personne = p.Identifiant, Collegue = collegue, Sujet = sujet,
+                Phase = PhaseDilemme.Initial, JourProchain = jour, DernierChoixJour = -1 };
+            e.Dilemmes.Add(d); return d;
+        }
+        public static DilemmeGrossesse PreparerSombre(EtatPartie e, IList<ProfilJeu> profils, int jour, Random aleatoire)
+        {
+            if (e == null || profils == null || aleatoire == null || AUneSuite(e, profils, jour)) return null;
+            var candidats = new List<ProfilJeu>();
+            foreach (var p in profils) { PersonnageEtat f; ProfilJeu v; if (p != null && Contexte(e, profils, jour, p.Dossier, out f, out v)) candidats.Add(p); }
+            if (candidats.Count == 0) return null;
+            var sujets = new List<SujetDilemme>();
+            for (int i = 6; i <= 17; i++)
+            {
+                var sujet = (SujetDilemme)i; bool existe = false;
+                if (e.Dilemmes != null) foreach (var d in e.Dilemmes) if (d != null && d.Sujet == sujet) existe = true;
+                if (!existe && (candidats.Count > 1 || (sujet != SujetDilemme.Diviser && sujet != SujetDilemme.Complicite && sujet != SujetDilemme.Rapport))) sujets.Add(sujet);
+            }
+            if (sujets.Count == 0) return null;
+            int premier = aleatoire.Next(candidats.Count); int second = candidats.Count > 1 ? (premier + 1 + aleatoire.Next(candidats.Count - 1)) % candidats.Count : premier;
+            return ProposerSombre(e, profils, jour, candidats[premier].Dossier, candidats.Count > 1 ? candidats[second].Dossier : null, sujets[aleatoire.Next(sujets.Count)]);
         }
         private static void BienEtre(PersonnageEtat p, int variation)
         {
@@ -150,6 +188,28 @@ namespace VenusMod
                 if (choix == ChoixDilemme.TenirPromesse && jour == d.JourProchain) { p.ReposVolontaireCode = jour + 1; p.ReposVolontaireNumero = p.NumeroGrossesse; p.ReposVolontaireDebut = p.DateDebutGrossesse; souvenir = "Le patron a tenu sa promesse de repos."; variation = 5; }
                 else if (choix == ChoixDilemme.RomprePromesse) { souvenir = "Le patron est revenu sur sa promesse de repos."; variation = -5; }
             }
+            if (EstSombre(d.Sujet))
+            {
+                if (d.Phase == PhaseDilemme.Initial && (choix == ChoixDilemme.Respecter || choix == ChoixDilemme.Abuser))
+                {
+                    souvenir = choix == ChoixDilemme.Respecter ? HistoiresSombres.SouvenirRespect(d.Sujet) : HistoiresSombres.SouvenirAbus(d.Sujet);
+                    variation = choix == ChoixDilemme.Respecter ? 3 : -7;
+                    suite = choix == ChoixDilemme.Abuser;
+                }
+                else if (d.Phase == PhaseDilemme.Suite && (choix == ChoixDilemme.Reparer || choix == ChoixDilemme.Persister))
+                {
+                    souvenir = choix == ChoixDilemme.Reparer ? HistoiresSombres.SouvenirReparation(d.Sujet) : HistoiresSombres.SouvenirPersistance(d.Sujet);
+                    variation = choix == ChoixDilemme.Reparer ? 3 : -5;
+                    // La collègue n'apprend les faits qu'au moment de la confrontation et si elle est vérifiable.
+                    if (!String.IsNullOrEmpty(d.Collegue))
+                    {
+                        PersonnageEtat autre; ProfilJeu autreProfil;
+                        if (!Contexte(e, profils, jour, d.Collegue, out autre, out autreProfil)) return false;
+                        autre.AjouterSouvenir(jour, "decision", "Elle a appris de " + p.Identifiant + " : " + HistoiresSombres.SouvenirAbus(d.Sujet) + " " + souvenir);
+                        BienEtre(autre, choix == ChoixDilemme.Reparer ? 2 : -4);
+                    }
+                }
+            }
             if (souvenir == null) return false;
             if (variation != 0) BienEtre(p, variation);
             p.AjouterSouvenir(jour, "decision", souvenir);
@@ -185,4 +245,40 @@ namespace VenusMod
             catch (Exception) { return ResultatAide.Incertain; }
         }
     }
+    // Les faits sont fictifs ; aucun registre, papier ou solde natif n'est modifié.
+    public static class HistoiresSombres
+    {
+        private static string[] Donnees(SujetDilemme sujet)
+        {
+            switch (sujet)
+            {
+                case SujetDilemme.Dette: return new[] { "Des frais injustifiés figurent sur son compte. Elle conteste cette dette et refuse qu’on lui impose des services pour la rembourser.", "Ces frais sont bidons, patron. Tu ne vas pas me faire bosser pour une dette que tu as inventée.", "Annuler les frais contestés", "Maintenir la dette fabriquée", "Le patron a annulé des frais contestés.", "Le patron a maintenu des frais injustifiés et réclamé du travail pour une dette fabriquée." };
+                case SujetDilemme.Secret: return new[] { "Le patron connaît un secret intime. Elle demande qu’il reste privé et peut refuser le chantage.", "Ce que tu sais de moi ne regarde ni les clients ni les autres. Ne te sers pas de ça contre moi.", "Garder son secret", "Menacer de révéler son secret", "Le patron a accepté de garder son secret.", "Le patron a menacé de révéler un secret intime pour obtenir sa coopération." };
+                case SujetDilemme.Dossier: return new[] { "Une demande de repos a été modifiée dans un dossier fictif. Elle conteste la version qui prétend qu’elle a accepté.", "Ce dossier raconte n’importe quoi. Je n’ai jamais accepté de renoncer à mon repos.", "Corriger le dossier", "Maintenir le dossier falsifié", "Le patron a corrigé la demande de repos.", "Le patron a maintenu un dossier falsifié prétendant qu’elle avait accepté." };
+                case SujetDilemme.Diviser: return new[] { "Le patron propose une faveur à une employée adulte si elle accuse une collègue ou relaie un mensonge. Elle peut refuser et la prévenir.", "Tu veux que je balance une collègue pour avoir ta faveur ? Tu me prends vraiment pour qui ?", "Renoncer au marché", "Exiger une accusation mensongère", "Le patron a renoncé à opposer les collègues.", "Le patron a proposé une faveur en échange d’une accusation mensongère contre une collègue." };
+                case SujetDilemme.AideConditionnelle: return new[] { "Une aide évoquée dans une discussion fictive est remise en question. Le patron envisage de la subordonner à des conditions professionnelles.", "Tu m’as laissé compter sur cette aide. Maintenant tu veux changer les règles ?", "Renoncer aux conditions", "Imposer les conditions", "Le patron a renoncé à conditionner son aide évoquée.", "Le patron a suspendu une aide évoquée pour imposer des conditions professionnelles." };
+                case SujetDilemme.Dissimuler: return new[] { "Le patron a déjà envisagé une décision concernant son planning, sans la lui communiquer. Elle demande la vérité avant de faire des projets.", "Dis-moi franchement si tu as déjà prévu autre chose pour mon planning.", "Dire la vérité", "Laisser croire que rien ne change", "Le patron a expliqué son intention concernant le planning.", "Le patron a caché son intention concernant le planning et l’a laissée faire des projets." };
+                case SujetDilemme.Documents: return new[] { "Elle demande la restitution de ses papiers, retenus dans cette histoire fictive. Elle peut chercher de l’aide et partir.", "Mes papiers, patron. Tu n’as aucun droit de les garder.", "Rendre les papiers", "Refuser de les rendre", "Le patron a rendu les papiers.", "Le patron a refusé de rendre les papiers de l’employée." };
+                case SujetDilemme.Surveillance: return new[] { "Elle soupçonne une surveillance privée au club et demande des explications. Elle peut en parler aux autres.", "J’ai remarqué des choses bizarres. Tu nous surveilles en douce, patron ?", "Renoncer à la surveillance", "Utiliser les informations pour intimider", "Le patron a renoncé à la surveillance privée fictive.", "Le patron a utilisé des informations privées pour intimider une employée." };
+                case SujetDilemme.Rapport: return new[] { "Un incident fictif a eu un témoin adulte. Le patron peut assumer ou falsifier le rapport pour accuser une employée.", "Ta version de l’incident me fait porter le chapeau. Une collègue sait ce qui s’est passé.", "Reconnaître les faits", "Accuser l’employée dans le rapport", "Le patron a reconnu sa responsabilité dans un incident fictif.", "Le patron a falsifié le rapport d’un incident fictif pour accuser une employée." };
+                case SujetDilemme.Complicite: return new[] { "Le patron propose une promotion fictive à une employée si elle couvre une décision illégale visant une collègue. Elle reste libre de refuser.", "Tu me promets une promotion si je couvre ton coup contre elle ? Je veux savoir ce que tu attends.", "Renoncer au marché", "Proposer la promotion pour couvrir", "Le patron a renoncé à acheter la complicité d’une employée.", "Le patron a promis une promotion fictive pour couvrir une décision illégale visant une collègue." };
+                case SujetDilemme.Silence: return new[] { "Une personne lésée demande réparation. Le patron peut proposer un paiement fictif conditionné à son silence ; elle peut le refuser.", "Tu veux régler ça correctement, ou tu comptes acheter mon silence ?", "Écouter sans exiger le silence", "Proposer de payer pour son silence", "Le patron a écouté la personne lésée sans exiger son silence.", "Le patron a proposé un paiement fictif en échange du silence de la personne lésée." };
+                case SujetDilemme.Registres: return new[] { "Une irrégularité fictive apparaît dans les comptes. Le patron peut assumer ou en rejeter la responsabilité sur une employée.", "Je n’ai pas touché à ces registres. Tu ne vas pas me faire porter ton irrégularité.", "Assumer l’irrégularité", "Accuser l’employée", "Le patron a assumé une irrégularité fictive dans les registres.", "Le patron a attribué une irrégularité fictive des registres à une employée." };
+                default: throw new ArgumentOutOfRangeException("sujet");
+            }
+        }
+        public static string Contexte(DilemmeGrossesse d)
+        {
+            string autre = String.IsNullOrEmpty(d.Collegue) ? "" : " La collègue concernée est " + d.Collegue + ".";
+            return d.Phase == PhaseDilemme.Initial ? Donnees(d.Sujet)[0] + autre : "Suite, le lendemain ou plus tard : " + SouvenirAbus(d.Sujet) + " Elle confronte le patron, peut refuser, demander réparation ou parler à une collègue. Ne présente pas la réparation comme déjà accomplie." + autre;
+        }
+        public static string Texte(DilemmeGrossesse d) { return d.Phase == PhaseDilemme.Initial ? Donnees(d.Sujet)[1] : "Tu croyais que j’allais oublier ce que tu as fait ? Maintenant, tu assumes ou tu continues à mentir ?"; }
+        public static string BoutonRespect(SujetDilemme s) { return Donnees(s)[2]; }
+        public static string BoutonAbus(SujetDilemme s) { return Donnees(s)[3]; }
+        public static string SouvenirRespect(SujetDilemme s) { return Donnees(s)[4]; }
+        public static string SouvenirAbus(SujetDilemme s) { return Donnees(s)[5]; }
+        public static string SouvenirReparation(SujetDilemme s) { return "Le patron a reconnu ses actes et promis de réparer les torts concernant : " + Donnees(s)[5]; }
+        public static string SouvenirPersistance(SujetDilemme s) { return "Le patron a refusé de reconnaître ses actes lors de la confrontation concernant : " + Donnees(s)[5]; }
+    }
+
 }

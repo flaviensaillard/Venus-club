@@ -41,6 +41,13 @@ public static class VenusDilemmesUITests
         d = DilemmesGrossesse.PreparerMatin(e, profils, 12); V(d.Sujet == SujetDilemme.Lait && ui.Ouvrir(e, profils, 12, d), "discussion sur le lait");
         UnityEngine.GUI.Clic = "Faire pression"; V(ui.Dessiner(e, profils, 12, true, panneau) && p.LaitCollecte == 1, "lait dans le stock du mod");
         V(!ui.Ouvrir(new EtatPartie { Actif = true }, profils, 12, d), "isolation de session");
+        var sombreEtat = new EtatPartie { Actif = true }; var sa = new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true }; var sb = new PersonnageEtat { Identifiant = "b", Age = 25, MajoriteConfirmee = true }; sombreEtat.Personnages.Add(sa); sombreEtat.Personnages.Add(sb);
+        profils.Add(new ProfilJeu { Dossier = "b", Age = 25, Source = new object() });
+        var sombre = DilemmesGrossesse.ProposerSombre(sombreEtat, profils, 20, "a", "b", SujetDilemme.Diviser);
+        V(ui.Ouvrir(sombreEtat, profils, 20, sombre), "scène sombre"); UnityEngine.GUI.Clic = "Exiger une accusation";
+        V(ui.Dessiner(sombreEtat, profils, 20, true, panneau) && sombre.Phase == PhaseDilemme.Suite, "division jouable");
+        V(ui.Ouvrir(sombreEtat, profils, 21, sombre), "confrontation ouverte"); UnityEngine.GUI.Clic = "Reconnaître et promettre";
+        V(ui.Dessiner(sombreEtat, profils, 21, true, panneau) && sombre.ChoixFinal == ChoixDilemme.Reparer && sb.SouvenirsDialogues.Count == 1, "réparation et transmission");
         Console.WriteLine("Tests simulés des scènes de dilemmes réussis.");
     }
 }

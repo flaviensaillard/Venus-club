@@ -141,6 +141,12 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             if (d != null && d.Etape != VenusMod.EtapeIntrigue.Terminee) { intrigueEnCours = true; break; }
         if (!intrigueEnCours) VenusMod.DilemmesGrossesse.PreparerMatin(etat, profils, jour + 1);
         bool dilemmeEnCours = VenusMod.DilemmesGrossesse.AUneSuite(etat, profils, jour + 1);
+        // Tirage séparé : les dossiers sombres ne monopolisent pas toutes les soirées.
+        if (!intrigueEnCours && !dilemmeEnCours && tirages.Next(4) == 0)
+        {
+            VenusMod.DilemmesGrossesse.PreparerSombre(etat, profils, jour + 1, tirages);
+            dilemmeEnCours = VenusMod.DilemmesGrossesse.AUneSuite(etat, profils, jour + 1);
+        }
         string id = VenusMod.PreparationMatin.FermerSoiree(etat, profils, jour, tirages, !dilemmeEnCours);
         if (id != null)
         {
