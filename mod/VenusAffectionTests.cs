@@ -1,0 +1,41 @@
+using System;
+using System.Collections.Generic;
+using VenusMod;
+public class FausseFille
+{
+    public float affection = 50;
+    public bool erreur;
+    public float GetAffection() { return affection; }
+    public void AddToAffection(float delta) { affection = Math.Min(FauxGlobal.gnv.MAX_AFFECTION, Math.Max(FauxGlobal.gnv.MIN_AFFECTION, affection + delta)); if (erreur) throw new Exception("erreur après modification"); }
+}
+public class FauxNombres { public float MIN_AFFECTION = 0, MAX_AFFECTION = 100; }
+public class FauxGlobal { public static FauxNombres gnv = new FauxNombres(); }
+public static class VenusAffectionTests
+{
+    static void V(bool ok, string m) { if (!ok) throw new Exception(m); }
+    public static void Main()
+    {
+        var a = new FausseFille(); var profil = new ProfilJeu { Dossier="a", Age=24, Source=a };
+        var fille = new PersonnageEtat { Identifiant="a", Age=24, MajoriteConfirmee=true, DateDebutGrossesse=1 };
+        var etat = new EtatPartie { Actif=true, Personnages = new List<PersonnageEtat> { fille } };
+        var profils = new List<ProfilJeu> { profil };
+        var pont = new PontAffection(typeof(FausseFille), typeof(FauxGlobal));
+        V(pont.Appliquer(etat, profils, profil, fille, 1, 0)==ResultatAffection.Aucun && a.affection==50, "neutre");
+        V(pont.Appliquer(etat, profils, profil, fille, 1, 1)==ResultatAffection.Applique && a.affection==51, "soutien");
+        V(pont.Appliquer(etat, profils, profil, fille, 1, -1)==ResultatAffection.Aucun && a.affection==51, "un impact par jour");
+        V(pont.Appliquer(etat, profils, profil, fille, 2, -1)==ResultatAffection.Applique && a.affection==50, "hostilité");
+        profil.Age=17; V(pont.Appliquer(etat, profils, profil, fille, 3, 1)==ResultatAffection.Aucun, "mineure refusée"); profil.Age=24;
+        profils.Add(new ProfilJeu { Dossier="a", Age=24, Source=new FausseFille() });
+        V(pont.Appliquer(etat, profils, profil, fille, 3, 1)==ResultatAffection.Aucun, "identité ambiguë"); profils.RemoveAt(1);
+        FauxGlobal.gnv.MAX_AFFECTION=50; V(pont.Appliquer(etat, profils, profil, fille, 3, 1)==ResultatAffection.Aucun, "borne maximale");
+        FauxGlobal.gnv.MAX_AFFECTION=100; FauxGlobal.gnv.MIN_AFFECTION=Single.NaN; V(pont.Appliquer(etat, profils, profil, fille, 3, -1)==ResultatAffection.Aucun, "bornes invalides"); FauxGlobal.gnv.MIN_AFFECTION=0;
+        fille.GrossesseTest=true; V(pont.Appliquer(etat, profils, profil, fille, 3, 1)==ResultatAffection.Aucun, "démo exclue"); fille.GrossesseTest=false;
+        etat.Actif=false; V(pont.Appliquer(etat, profils, profil, fille, 3, 1)==ResultatAffection.Aucun, "suivi arrêté"); etat.Actif=true;
+        a.affection=99.5f; V(pont.Appliquer(etat, profils, profil, fille, 3, 1)==ResultatAffection.Applique && a.affection==100f, "valeur limitée par la borne du jeu");
+        a.affection=50; FauxGlobal.gnv=null; V(pont.Appliquer(etat, profils, profil, fille, 4, -1)==ResultatAffection.Aucun, "données globales absentes"); FauxGlobal.gnv=new FauxNombres();
+        a.erreur=true; V(pont.Appliquer(etat, profils, profil, fille, 4, 1)==ResultatAffection.Incertain && a.affection==51, "mutation incertaine");
+        V(pont.Appliquer(etat, profils, profil, fille, 4, 1)==ResultatAffection.Aucun, "pas de rejeu après échec partiel");
+        V(OllamaDialogues.LireEvaluation("POSITIF") == 1 && OllamaDialogues.LireEvaluation("NEGATIF") == -1 && OllamaDialogues.LireEvaluation("NEUTRE") == 0 && OllamaDialogues.LireEvaluation("POSITIF +100") == 0 && OllamaDialogues.LireEvaluation(null)==0, "classement strict sans valeur arbitraire");
+        Console.WriteLine("Tests simulés de l'affection réussis.");
+    }
+}

@@ -56,6 +56,8 @@ namespace VenusMod
         [OptionalField] public bool BienEtreInitialise;
         [OptionalField] public int BienEtreMod;
         [OptionalField] public int DernierSoutienCode;
+        // Jour + 1 : une modification d'affection native au plus par jour et personnage.
+        [OptionalField] public int DernierImpactAffectionCode;
         [OptionalField] public int TempsSoutienMod;
         // Indicateur narratif de la crèche, propre au mod ; 50 pour les anciennes données.
         [OptionalField] public bool AmbianceCrecheInitialisee;

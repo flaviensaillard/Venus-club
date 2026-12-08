@@ -39,6 +39,12 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             lecture = new VenusMod.LectureJeu(Type.GetType("GMClubData, Assembly-CSharp"), Type.GetType("GMRecruitmentData, Assembly-CSharp"));
         }
         catch (Exception e) { Logger.LogWarning("Lecture jeu indisponible : " + e.Message); }
+        try
+        {
+            var pontAffection = new VenusMod.PontAffection(Type.GetType("GirlClass, Assembly-CSharp"), Type.GetType("GMGlobalNumericVariables, Assembly-CSharp"));
+            vue.ConfigurerImpact(pontAffection, raison => { if (sauvegardes != null) sauvegardes.SuspendreSuivi(raison); Logger.LogWarning(raison); });
+        }
+        catch (Exception e) { Logger.LogWarning("Effet des réponses sur l'affection indisponible : " + e.Message); }
         try { bonusRevenus = new VenusMod.BonusRevenusJeu(Type.GetType("GMClubData, Assembly-CSharp")); }
         catch (Exception e) { Logger.LogWarning("Bonus de revenus indisponible : " + e.Message); }
         try { sauvegardes = new VenusMod.IntegrationSauvegardes(Path.Combine(Application.persistentDataPath, "VenusClubMod")); }
@@ -66,6 +72,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private void EffacerInteractions()
     {
         vue.AnnulerAutorisations();
+        vue.FermerDiscussion();
         if (evenements != null) evenements.EffacerEnAttente();
         if (ventes != null) ventes.Effacer();
     }

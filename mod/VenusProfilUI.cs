@@ -24,21 +24,30 @@ namespace VenusMod
         private readonly object verrouDialogue = new object();
         private string texteOllama;
         private bool attenteOllama, reponseAEnregistrer;
+        private int evaluationEnAttente, jourEvaluation;
+        private object sourceEvaluation;
+        private PontAffection pontAffection;
+        private Action<string> suspendreImpact;
+        private string messageImpact;
+        public void ConfigurerImpact(PontAffection pont, Action<string> suspendre) { pontAffection = pont; suspendreImpact = suspendre; }
+
         private string texteJoueur = "";
         public void ConfigurerIA(string dossier) { ollama.Configurer(dossier); }
         private void LancerDialogue(ProfilJeu profil, PersonnageEtat personne, int jour, string texte)
         {
             int demande;
-            lock (verrouDialogue) { demande = ++generationDiscussion; texteOllama = null; attenteOllama = true; reponseAEnregistrer = false; }
-            ollama.Generer(ScenariosGrossesse.Tous[scenarioDiscussion], profil, personne, jour, texte, delegate(string reponse) {
-                lock (verrouDialogue) { if (generationDiscussion == demande) { texteOllama = reponse; attenteOllama = false; reponseAEnregistrer = reponse != null; } }
+            lock (verrouDialogue) { demande = ++generationDiscussion; texteOllama = null; attenteOllama = true; reponseAEnregistrer = false; evaluationEnAttente = 0; }
+            messageImpact = null;
+            object source = profil.Source;
+            ollama.GenererAvecEvaluation(ScenariosGrossesse.Tous[scenarioDiscussion], profil, personne, jour, texte, delegate(string reponse, int evaluation) {
+                lock (verrouDialogue) { if (generationDiscussion == demande) { texteOllama = reponse; attenteOllama = false; reponseAEnregistrer = reponse != null; evaluationEnAttente = evaluation; jourEvaluation = jour; sourceEvaluation = source; } }
             });
         }
         private readonly OllamaDialogues ollama = new OllamaDialogues();
         private readonly ConsentementEconomie consentement = new ConsentementEconomie();
         public void AnnulerAutorisations() { consentement.Annuler(); }
         public bool DiscussionOuverte { get { return discussionPersonnage != null; } }
-        public void FermerDiscussion() { discussionPersonnage = null; repliqueDiscussion = null; scenarioDiscussion = -1; texteJoueur = ""; lock (verrouDialogue) { generationDiscussion++; texteOllama = null; attenteOllama = false; } }
+        public void FermerDiscussion() { discussionPersonnage = null; repliqueDiscussion = null; scenarioDiscussion = -1; texteJoueur = ""; lock (verrouDialogue) { generationDiscussion++; texteOllama = null; attenteOllama = false; evaluationEnAttente = 0; sourceEvaluation = null; } }
         private string naissancePersonnage;
         private int naissanceDebut = -1, naissanceNumero;
         private string interruptionPersonnage;
@@ -295,6 +304,24 @@ namespace VenusMod
                 bool enregistrer;
                 lock (verrouDialogue) { reponseIA = texteOllama; attend = attenteOllama; enregistrer = reponseAEnregistrer; reponseAEnregistrer = false; }
                 if (enregistrer && reponseIA != null) personne.AjouterSouvenir(jour, "fille", reponseIA);
+                int evaluation, jourClassement; object sourceClassement;
+                lock (verrouDialogue) { evaluation = evaluationEnAttente; jourClassement = jourEvaluation; sourceClassement = sourceEvaluation; evaluationEnAttente = 0; sourceEvaluation = null; }
+                if (evaluation != 0 && pontAffection != null && jourClassement == jour && object.ReferenceEquals(sourceClassement, choisi.Source))
+                {
+                    ResultatAffection impact = pontAffection.Appliquer(etat, adultes, choisi, personne, jour, evaluation);
+                    if (impact == ResultatAffection.Applique)
+                    {
+                        messageImpact = "Son affection envers vous a évolué. Sauvegardez la partie.";
+                        personne.AjouterSouvenir(jour, "decision", evaluation > 0 ? "Échange : affection du jeu augmentée." : "Échange : affection du jeu diminuée.");
+                    }
+                    else if (impact == ResultatAffection.Incertain)
+                    {
+                        messageImpact = "Effet incertain : ne sauvegardez pas, rechargez une copie cohérente.";
+                        if (suspendreImpact != null) suspendreImpact("effet sur l'affection incertain.");
+                        return;
+                    }
+                }
+
                 string secours = ScenariosGrossesse.Tous[scenarioDiscussion].Texte;
                 if (apresNaissance && scenarioDiscussion == 5) secours = "Après l'accouchement, j'ai besoin qu'on parle de la suite et de l'organisation pour l'enfant.";
                 if (apresNaissance && scenarioDiscussion == 8) secours = "Patron, après l'accouchement j'ai besoin de souffler. Parlons du retour au club quand je serai prête.";
@@ -302,6 +329,7 @@ namespace VenusMod
                 GUI.Label(new Rect(105, 605, 1340, 85), texteScene, normal);
                 if (!attend && reponseIA == null && repliqueDiscussion == null)
                     GUI.Label(new Rect(105, 680, 850, 25), "Ollama indisponible : texte de secours. Réessayez en envoyant un message.", normal);
+                if (messageImpact != null) GUI.Label(new Rect(105, 685, 1100, 27), messageImpact, normal);
                 GUI.SetNextControlName("VenusReponseLibre");
                 texteJoueur = GUI.TextField(new Rect(105, 715, 1000, 38), texteJoueur, 500);
                 bool avantEnvoi = GUI.enabled;
