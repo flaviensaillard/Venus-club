@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Tests isolés des scripts Linux : utilise un faux HOME, un faux compilateur et un faux pgrep.
+set -euo pipefail
+SRC="$(cd -- "$(dirname -- "$0")" && pwd)"
+T="$(mktemp -d)"
+trap 'rm -rf -- "$T"' EXIT
+export HOME="$T/home"; mkdir -p "$HOME" "$T/bin"
+cat > "$T/bin/pgrep" <<'STUB'
+#!/usr/bin/env bash
+exit "${VENUS_TEST_PGREP:-1}"
+STUB
+cat > "$T/bin/mcs" <<'STUB'
+#!/usr/bin/env bash
+set -e
+if [ "${VENUS_TEST_MCS_FAIL:-0}" = 1 ]; then exit 1; fi
+for arg in "$@"; do case "$arg" in -out:*) printf 'nouvelle dll' > "${arg#-out:}";; esac; done
+STUB
+chmod +x "$T/bin/pgrep" "$T/bin/mcs"
+export PATH="$T/bin:$PATH"
+JEU="$HOME/Téléchargements/VCHH v9.5.0.1"
+MANAGED="$JEU/Venus's Club Happy Hour_Data/Managed"
+CORE="$JEU/BepInEx/core"; PLUGINS="$JEU/BepInEx/plugins"; IA="$JEU/BepInEx/config/VenusClubIA"
+mkdir -p "$MANAGED" "$CORE" "$PLUGINS" "$IA"
+touch "$CORE/BepInEx.dll" "$CORE/0Harmony.dll" "$MANAGED/mscorlib.dll" "$MANAGED/UnityEngine.CoreModule.dll"
+printf 'ancienne dll' > "$PLUGINS/VenusClubApercu.dll"
+printf 'consignes personnelles' > "$IA/consignes.txt"
+if VENUS_TEST_PGREP=0 bash "$SRC/installer-apercu.sh" >/dev/null 2>&1; then echo "Installation autorisée pendant que le jeu tourne" >&2; exit 1; fi
+if VENUS_TEST_PGREP=2 bash "$SRC/installer-apercu.sh" >/dev/null 2>&1; then echo "Erreur pgrep non détectée" >&2; exit 1; fi
+[ "$(cat "$PLUGINS/VenusClubApercu.dll")" = 'ancienne dll' ] || exit 1
+if VENUS_TEST_MCS_FAIL=1 bash "$SRC/installer-apercu.sh" >/dev/null 2>&1; then echo "Compilation en échec non détectée" >&2; exit 1; fi
+[ "$(cat "$PLUGINS/VenusClubApercu.dll")" = 'ancienne dll' ] || exit 1
+[ ! -e "$IA/personnalites.txt" ] || exit 1
+bash "$SRC/installer-apercu.sh" >/dev/null
+[ "$(cat "$PLUGINS/VenusClubApercu.dll")" = 'nouvelle dll' ] || exit 1
+[ "$(cat "$IA/consignes.txt")" = 'consignes personnelles' ] || exit 1
+[ -f "$IA/personnalites.txt" ] && [ -f "$PLUGINS/VenusClubAssets/creche.jpg" ] || exit 1
+PRECEDENT="$(find "$HOME" -maxdepth 1 -type d -name 'venus-apercu-avant-*' -print -quit)"
+[ "$(cat "$PRECEDENT/VenusClubApercu.dll")" = 'ancienne dll' ] || exit 1
+# Un lien cible ne doit pas entraîner d'écriture dans le fichier pointé.
+printf 'externe intact' > "$T/externe"; rm "$PLUGINS/VenusClubApercu.dll"; ln -s "$T/externe" "$PLUGINS/VenusClubApercu.dll"
+bash "$SRC/installer-apercu.sh" >/dev/null
+[ "$(cat "$T/externe")" = 'externe intact' ] && [ ! -L "$PLUGINS/VenusClubApercu.dll" ] || exit 1
+SAVE="$T/sauvegardes"; mkdir -p "$SAVE/VenusClubMod"; export VENUS_SAVE_DIR="$SAVE"
+printf 'partie originale' > "$SAVE/save.sav_1"; printf 'état séparé' > "$SAVE/VenusClubMod/slot.json"
+if VENUS_TEST_PGREP=0 bash "$SRC/sauvegarder-avant-essai.sh" >/dev/null 2>&1; then echo "Copie autorisée pendant que le jeu tourne" >&2; exit 1; fi
+if VENUS_TEST_PGREP=2 bash "$SRC/sauvegarder-avant-essai.sh" >/dev/null 2>&1; then echo "Erreur pgrep non détectée" >&2; exit 1; fi
+bash "$SRC/sauvegarder-avant-essai.sh" >/dev/null
+COPIE="$(find "$HOME" -maxdepth 1 -type d -name 'sauvegarde-venus-avant-essai-*' -print -quit)"
+[ "$(cat "$COPIE/save.sav_1")" = 'partie originale' ] && [ "$(cat "$COPIE/VenusClubMod/slot.json")" = 'état séparé' ] || exit 1
+[ "$(cat "$SAVE/save.sav_1")" = 'partie originale' ] || exit 1
+printf 'Tests isolés des scripts réussis.\n'

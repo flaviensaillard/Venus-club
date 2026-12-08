@@ -13,8 +13,28 @@ if [ ! -d "$PLUGINS" ] || [ ! -f "$CORE/BepInEx.dll" ]; then
   echo "Installation BepInEx introuvable. Rien n'a été modifié." >&2
   exit 1
 fi
+if ! command -v pgrep >/dev/null 2>&1; then
+  echo "La commande pgrep est nécessaire. Fermez le jeu avant l'installation." >&2
+  exit 1
+fi
+if pgrep -f '[V]enus.s Club Happy Hour.exe' >/dev/null 2>&1; then
+  echo "Le jeu semble encore ouvert. Fermez-le avant l'installation ; rien n'a été modifié." >&2
+  exit 1
+else
+  code=$?
+  if [ "$code" -ne 1 ]; then echo "Vérification du processus impossible (pgrep : $code). Rien n'a été modifié." >&2; exit 1; fi
+fi
+if ! command -v mcs >/dev/null 2>&1; then
+  echo "Compilateur Mono mcs introuvable. Rien n'a été modifié." >&2
+  exit 1
+fi
+for fichier in "$CORE/0Harmony.dll" "$MANAGED/mscorlib.dll" "$MANAGED/UnityEngine.CoreModule.dll" "$SRC/ia/consignes.txt" "$SRC/ia/personnalites.txt" "$SRC/../assets-mod/cabinet-medical.jpg" "$SRC/../assets-mod/creche.jpg"; do
+  if [ ! -f "$fichier" ]; then echo "Fichier requis introuvable : $fichier. Rien n'a été modifié." >&2; exit 1; fi
+done
 TEMP="$(mktemp -d)"
-trap 'rm -rf -- "$TEMP"' EXIT
+NOUVEAU=""
+nettoyer() { rm -rf -- "$TEMP"; if [ -n "$NOUVEAU" ]; then rm -f -- "$NOUVEAU"; fi; }
+trap nettoyer EXIT
 
 mcs -target:library \
   -out:"$TEMP/VenusClubApercu.dll" \
@@ -53,5 +73,9 @@ for image in cabinet-medical.jpg creche.jpg; do
     cp -- "$SRC/../assets-mod/$image" "$ASSETS/$image"
   fi
 done
-cp -- "$TEMP/VenusClubApercu.dll" "$DEST"
+# Remplacement atomique dans le même dossier : ne suit pas un éventuel lien du nom cible.
+NOUVEAU="$(mktemp "$PLUGINS/.VenusClubApercu-XXXXXX")"
+cp -- "$TEMP/VenusClubApercu.dll" "$NOUVEAU"
+mv -f -- "$NOUVEAU" "$DEST"
+NOUVEAU=""
 echo "Version expérimentale installée. Le suivi est désactivé par défaut ; sauvegardez après modification."

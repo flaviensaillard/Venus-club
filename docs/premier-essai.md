@@ -1,0 +1,42 @@
+# Préparation d'un premier essai sous Linux Mint
+
+Ce document prépare un **futur essai expérimental**, pas une installation déjà validée en jeu. Fermez d'abord le jeu et Steam si nécessaire. Les scripts cherchent le processus du jeu, mais cette détection est indicative : vérifiez vous-même qu'il est fermé. Conservez Proton Experimental et la configuration BepInEx existante.
+
+## 1. Récupérer le code
+
+Dans un terminal, si le dossier `~/venus-mod-essai` n'existe pas déjà :
+
+```bash
+git clone --branch arena/1a9ac78c-venus-club https://github.com/flaviensaillard/Venus-club.git "$HOME/venus-mod-essai"
+cd "$HOME/venus-mod-essai"
+```
+
+Si vous avez déjà ce dossier, ne relancez pas la commande `clone` : consultez d'abord son état avec `git -C "$HOME/venus-mod-essai" status` pour ne pas écraser des modifications personnelles.
+
+## 2. Faire une copie locale avant tout essai
+
+Depuis le dossier du dépôt :
+
+```bash
+bash mod/sauvegarder-avant-essai.sh
+```
+
+Le script copie le dossier Proton connu, y compris `VenusClubMod` s'il existe, dans un nouveau dossier `~/sauvegarde-venus-avant-essai-*`. Il compare ensuite la copie aux fichiers sources. **Gardez le chemin affiché.** Si le script indique une erreur, n'utilisez pas la copie incomplète. Ne déplacez ni n'effacez la sauvegarde originale.
+
+La détection automatique du jeu n'est pas une garantie : la copie n'est fiable que si le jeu et les processus susceptibles d'écrire ces fichiers sont bien arrêtés. Si votre chemin de sauvegarde a changé, le script échoue sans chercher ailleurs.
+
+## 3. Installer l'aperçu expérimental
+
+```bash
+bash mod/installer-apercu.sh
+```
+
+Le script vérifie certains fichiers du jeu et BepInEx ainsi que le compilateur `mcs`, compile d'abord dans un dossier temporaire, conserve une copie de l'ancienne DLL du mod si présente, puis remplace la DLL. Les fichiers de consignes et personnalités déjà personnalisés ne sont pas écrasés. Si un prérequis manque ou que la compilation échoue, lire le message plutôt que de copier manuellement une autre DLL. La sauvegarde du jeu n'est pas modifiée par cet installateur.
+
+Les ressources et le code ont été vérifiés hors jeu avec des doubles BepInEx/Harmony ; cela ne prouve pas le comportement des véritables hooks. Le ZIP ancien dans `livrables/` ne représente pas nécessairement cette version : ne pas l'utiliser pour cet essai.
+
+## 4. Quand l'essai sera demandé
+
+Lancer le jeu avec Proton Experimental, charger une copie de partie, vérifier que l'interface s'ouvre, puis observer les messages et le journal BepInEx. Le suivi et les fonctions économiques réelles restent désactivés par défaut ; les opérations d'argent demandent une confirmation distincte. Les ventes, frais et sauvegardes ne sont pas encore validés en jeu : il existe un risque de désynchronisation entre la partie et le fichier du mod. Ne pas utiliser une partie précieuse sans copie.
+
+Ollama doit tourner localement pour les réponses générées ; sinon le texte de secours est utilisé. Les noms, messages et extraits de mémoire sont transmis au serveur Ollama local ; les sauvegardes du mod ne sont pas synchronisées atomiquement avec celles du jeu.
