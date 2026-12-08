@@ -1,6 +1,6 @@
 # Galerie de point d’étape — mod Venus's Club
 
-Ces images sont des **maquettes JPEG explicatives**, dessinées à partir des écrans et textes du code expérimental. **Ce ne sont pas des captures prises dans le jeu.** Le cadrage et les styles Unity peuvent différer ; les exemples de données et de nom sont fictifs et le cadre « portrait absent » remplace les portraits des girlpacks. Certaines images montrent une partie défilée de la liste. Le rendu dans Proton, les interactions et la persistance ne sont pas encore validés.
+Ces images sont des **maquettes JPEG explicatives**, dessinées à partir des écrans et textes du code expérimental. **Ce ne sont pas des captures prises dans le jeu.** Le cadrage et les styles Unity peuvent différer ; les exemples de données et de nom sont fictifs et le cadre « portrait absent » remplace les portraits des girlpacks. Certaines images montrent une partie défilée de la liste. Le rendu dans Proton, les interactions et la persistance ne sont pas encore validés. Les maquettes présentent l’état de développement local ; le code publié sur cette branche peut être plus ancien et ne pas encore contenir toutes les fonctions illustrées.
 
 Le suivi, les revenus réels et les frais réels sont désactivés par défaut. Les frais des événements de crèche sont simulés ; la traite est manuelle, fille par fille. La vente automatique de cocktails et les frais de garde réels sont expérimentaux et demandent une activation distincte. Les tempéraments et préférences sont fictifs, propres au mod, et non des personnalités natives validées.
 
