@@ -30,6 +30,18 @@ public sealed class FausseEconomieUI : IEncaissementProtection
     public bool Disponible { get { return true; } }
     public bool EncaisserProtection() { Appels++; return true; }
 }
+public class FausseAideAlliee : IDepenseAide
+{
+    public int appels;
+    public bool DisponibleAide { get { return true; } }
+    public bool VerserAide(object personne) { appels++; return true; }
+    public bool PreleverDette(object personne) { return false; }
+}
+public class EnergieFictiveIntrigue : IEnergieIntrigue
+{
+    public int appels;
+    public ResultatEnergie Appliquer(object personne) { appels++; return ResultatEnergie.Effectue; }
+}
 public static class VenusIntriguesUITests
 {
     static void V(bool b, string message) { if (!b) throw new Exception(message); }
@@ -40,11 +52,11 @@ public static class VenusIntriguesUITests
         etat.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true });
         etat.Personnages.Add(new PersonnageEtat { Identifiant = "b", Age = 25, MajoriteConfirmee = true });
         string id = Intrigues.OuvrirDossier(etat, profils, 1, "client", "arrogant", "a", "b", NaturePlainte.Menaces);
-        var ui = new IntriguesUI(); var economie = new FausseEconomieUI(); ui.ConfigurerEconomie(economie); var panneau = new UnityEngine.GUIStyle(); var dossier = etat.DossiersIntrigues[0];
+        var ui = new IntriguesUI(); var impactEnergie = new EnergieFictiveIntrigue(); ui.ConfigurerEnergie(impactEnergie); var economie = new FausseEconomieUI(); ui.ConfigurerEconomie(economie); var panneau = new UnityEngine.GUIStyle(); var dossier = etat.DossiersIntrigues[0];
         V(!ui.Ouvrir(etat, profils, 0, dossier), "pas d'ouverture anticipée");
-        V(ui.Ouvrir(etat, profils, 1, dossier), "ouverture plainte");
+        V(ui.Ouvrir(etat, profils, 1, dossier) && impactEnergie.appels == 1 && dossier.EnergiePlainteInitiale, "ouverture plainte et impact réel simulé");
         UnityEngine.GUI.Clic = "Plus tard"; V(ui.Dessiner(etat, profils, 1, true, panneau) && dossier.Etape == EtapeIntrigue.Plainte, "report sans choix");
-        V(ui.Ouvrir(etat, profils, 1, dossier), "réouverture");
+        V(ui.Ouvrir(etat, profils, 1, dossier) && impactEnergie.appels == 1, "réouverture sans double impact");
         UnityEngine.GUI.Clic = "Étouffer"; V(ui.Dessiner(etat, profils, 1, true, panneau) && dossier.Etape == EtapeIntrigue.RetourClient, "plainte couverte");
         V(!ui.Ouvrir(etat, profils, 1, dossier) && ui.Ouvrir(etat, profils, 2, dossier), "retour le lendemain");
         UnityEngine.GUI.Saisie = "Je vais t'écouter."; UnityEngine.GUI.Clic = "Répondre";
@@ -53,9 +65,9 @@ public static class VenusIntriguesUITests
         UnityEngine.GUI.Clic = "Annuler"; V(!ui.Dessiner(etat, profils, 2, true, panneau) && economie.Appels == 0 && dossier.Etape == EtapeIntrigue.RetourClient, "annulation sans paiement");
         UnityEngine.GUI.Clic = "Le protéger"; V(!ui.Dessiner(etat, profils, 2, true, panneau), "nouvelle demande");
         UnityEngine.GUI.Clic = "Confirmer le paiement"; V(ui.Dessiner(etat, profils, 2, true, panneau) && economie.Appels == 1 && dossier.Etape == EtapeIntrigue.SecondePlainte && dossier.PaiementProtection == 500, "confirmation paie et autorise le retour");
-        V(ui.Ouvrir(etat, profils, 3, dossier) && dossier.IncidentSecond != null, "seconde plainte préparée");
+        V(ui.Ouvrir(etat, profils, 3, dossier) && dossier.IncidentSecond != null && impactEnergie.appels == 2 && dossier.EnergiePlainteSeconde, "seconde plainte et impact");
         string second = dossier.IncidentSecond; UnityEngine.GUI.Clic = "Plus tard"; ui.Dessiner(etat, profils, 3, true, panneau);
-        V(ui.Ouvrir(etat, profils, 3, dossier) && dossier.IncidentSecond == second && etat.IncidentsIntrigues.Count == 2, "report sans créer une autre plainte");
+        V(ui.Ouvrir(etat, profils, 3, dossier) && dossier.IncidentSecond == second && etat.IncidentsIntrigues.Count == 2 && impactEnergie.appels == 2, "report sans créer une autre plainte ni double impact");
         UnityEngine.GUI.Clic = "Ignorer"; V(ui.Dessiner(etat, profils, 3, true, panneau) && dossier.Etape == EtapeIntrigue.Revelation, "seconde plainte");
         V(ui.Ouvrir(etat, profils, 4, dossier), "révélation ouverte");
         V(Intrigues.LirePour(etat, profils, 4, dossier.IncidentInitial, "b").ConnaitPaiement, "révélation du paiement");
@@ -85,9 +97,19 @@ public static class VenusIntriguesUITests
         V(Intrigues.LirePour(trois, troisProfils, 4, chaine.IncidentInitial, "c").ConnaitRetour && !Intrigues.LirePour(trois, troisProfils, 4, chaine.IncidentInitial, "c").ConnaitPaiement, "retour connu sans paiement inventé");
         UnityEngine.GUI.Clic = "L'accuser"; V(ui.Dessiner(trois, troisProfils, 4, true, panneau) && chaine.Etape == EtapeIntrigue.Alliee, "accusation puis alliée");
         V(ui.Ouvrir(trois, troisProfils, 5, chaine), "dialogue de l'alliée");
-        UnityEngine.GUI.Clic = "Menacer"; V(ui.Dessiner(trois, troisProfils, 5, true, panneau) && chaine.ChoixAlliee == ChoixIntrigue.Diviser && chaine.Etape == EtapeIntrigue.Confrontation, "alliée retournée par menace");
+        UnityEngine.GUI.Clic = "Suspendre son aide"; V(ui.Dessiner(trois, troisProfils, 5, true, panneau) && chaine.ChoixAlliee == ChoixIntrigue.Diviser && chaine.Etape == EtapeIntrigue.Confrontation, "alliée retournée par menace");
         V(ui.Ouvrir(trois, troisProfils, 6, chaine), "confrontation finale à trois");
         UnityEngine.GUI.Clic = "Les écouter"; V(ui.Dessiner(trois, troisProfils, 6, true, panneau) && chaine.Etape == EtapeIntrigue.Terminee, "fin du parcours à trois");
+        var soutien = new EtatPartie { Actif = true };
+        foreach (string cle in new[] { "a", "b", "c" }) soutien.Personnages.Add(new PersonnageEtat { Identifiant = cle, Age = 24, MajoriteConfirmee = true });
+        var aideAlliee = new FausseAideAlliee(); ui.ConfigurerAide(aideAlliee);
+        string soutienId = Intrigues.OuvrirDossier(soutien, troisProfils, 1, "client", "trait", "a", "b", NaturePlainte.Menaces); var soutienD = soutien.DossiersIntrigues[0];
+        V(Intrigues.Choisir(soutien, troisProfils, 1, soutienId, ChoixIntrigue.Couvrir, null) && Intrigues.Choisir(soutien, troisProfils, 2, soutienId, ChoixIntrigue.AccepterRetour, null), "préparer aide alliée");
+        V(Intrigues.PreparerSecondePlainte(soutien, troisProfils, 3, soutienId, "c") && Intrigues.Choisir(soutien, troisProfils, 3, soutienId, ChoixIntrigue.Ignorer, "c") && Intrigues.PreparerRevelation(soutien, troisProfils, 4, soutienId) && Intrigues.Choisir(soutien, troisProfils, 4, soutienId, ChoixIntrigue.Ecouter, "c"), "aide promise créée");
+        V(soutienD.AideAllieePromise == 200 && ui.Ouvrir(soutien, troisProfils, 5, soutienD), "ouvrir aide de l’alliée");
+        UnityEngine.GUI.Clic = "Verser son aide"; V(!ui.Dessiner(soutien, troisProfils, 5, true, panneau) && aideAlliee.appels == 0, "confirmation exigée");
+        UnityEngine.GUI.Clic = "Confirmer l’aide"; V(ui.Dessiner(soutien, troisProfils, 5, true, panneau) && aideAlliee.appels == 1 && soutienD.AideAllieeVersee == 200 && soutienD.AideAllieePromise == 0 && soutienD.Etape == EtapeIntrigue.Confrontation, "aide payée et enregistrée");
+        V(TransactionAlliee.Confirmer(soutien, troisProfils, 5, soutienD, "b", aideAlliee) == ResultatAide.Refuse && aideAlliee.appels == 1, "pas de double versement");
         var seule = new EtatPartie { Actif = true }; seule.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true });
         var unProfil = new List<ProfilJeu> { profils[0] };
         string iso = Intrigues.OuvrirDossier(seule, unProfil, 1, "client", "trait", "a", null, NaturePlainte.Menaces);

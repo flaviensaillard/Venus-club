@@ -58,6 +58,9 @@ namespace VenusMod
         [OptionalField] public int DernierSoutienCode;
         // Jour + 1 : journée de repos explicitement accordée dans un dilemme.
         [OptionalField] public bool PapiersRetenus;
+        [OptionalField] public bool SurveillanceActive;
+        [OptionalField] public int InteractionsSurveillees;
+        [OptionalField] public int DerniereSurveillanceCode;
         [OptionalField] public int ReposVolontaireCode;
         [OptionalField] public int ReposVolontaireNumero, ReposVolontaireDebut;
         // Jour + 1 : une modification d'affection native au plus par jour et personnage.

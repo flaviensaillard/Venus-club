@@ -254,3 +254,7 @@ Correction du pont d’affection pour les dilemmes sans grossesse ; paiement de 
 L’aide et l’achat de silence transfèrent 200 $ du compte natif du club vers le compte natif de la fille. Les frais fabriqués prélèvent 200 $ dans l’autre sens et peuvent être remboursés après confirmation ; pas de prélèvement partiel si le solde est insuffisant. Retenir les documents bloque expérimentalement le bouton de licenciement du jeu ; la restitution est possible sur la fiche ou à la confrontation. Tests simulés des deux comptes, échecs partiels, UI, stockage et pont Harmony factice. Non vérifié dans le jeu ; les autres conséquences demandées restent incomplètes.
 
 Les confrontations concernant une collègue peuvent aussi modifier son affection native après transmission explicite, dans la limite quotidienne partagée. Les tests utilisent des personnages et un pont simulés ; le jeu réel n’est pas validé.
+
+## Ponts de conséquences supplémentaires
+
+Ajout d’affectations natives de planning avec contrôles de capacité et d’énergie ; aide conditionnelle et faveurs transactionnelles, refus possible ; suivi de prestations observées, chantage conditionné à une observation et registres de documents du mod ; conséquence de réputation lors de confrontations et d’énergie à l’ouverture des plaintes ; aide de l’alliée payée ou suspendue. Tests simulés des ponts et interfaces, compilation avec références Unity et stubs. Clients et incidents restent inventés par le mod, non associés à un client natif ; aucune validation en jeu ni avec le modèle local réel.

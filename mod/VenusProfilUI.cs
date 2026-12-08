@@ -120,7 +120,7 @@ namespace VenusMod
                     return;
                 }
                 Rect vue = new Rect(0, 100, zone.width, zone.height - 100);
-                Rect contenu = new Rect(0, 0, Math.Max(1, zone.width - 24), Math.Max(vue.height, adultes.Count * 390));
+                Rect contenu = new Rect(0, 0, Math.Max(1, zone.width - 24), Math.Max(vue.height, adultes.Count * 500));
                 defilement = GUI.BeginScrollView(vue, defilement, contenu);
                 try
                 {
@@ -128,7 +128,7 @@ namespace VenusMod
                     {
                         ProfilJeu profil = adultes[i];
                         if (profil == null) continue;
-                        float y = i * 390;
+                        float y = i * 500;
                         Sprite portrait = profil.Portrait as Sprite;
                         if (portrait != null && portrait.texture != null)
                         {
@@ -150,6 +150,9 @@ namespace VenusMod
                         }
                         if (etat.Actif && p.PapiersRetenus && GUI.Button(new Rect(300, y + 62, 260, 35), "Rendre ses papiers", bouton))
                             DilemmesGrossesse.RendreDocuments(etat, adultes, jour, p.Identifiant);
+                        if (etat.Actif && p.SurveillanceActive && GUI.Button(new Rect(88, y + 385, 260, 35), "Arrêter la surveillance", bouton))
+                            DilemmesGrossesse.ArreterSurveillance(etat, adultes, jour, p.Identifiant);
+                        if (p.InteractionsSurveillees > 0) GUI.Label(new Rect(360, y + 385, 260, 30), "Prestations surveillées : " + p.InteractionsSurveillees, normal);
                         Notification prochainMessage = Notifications.ProchainMessageSuivi(etat, p.Identifiant);
                         bool messageActif = messageOuvert == p.Identifiant && messageSelectionne != null && etat.Alertes != null && etat.Alertes.Contains(messageSelectionne);
                         if (prochainMessage != null && GUI.Button(new Rect(88, y + 105, 205, 34), messageActif ? "Fermer le message" : prochainMessage.Lue ? "Voir le message" : "Message de suivi !", bouton))
@@ -160,6 +163,19 @@ namespace VenusMod
                         if (messageOuvert == p.Identifiant && messageSelectionne != null && etat.Alertes != null && etat.Alertes.Contains(messageSelectionne))
                             GUI.Label(new Rect(305, y + 105, Math.Max(1, zone.width - 345), 64), messageSelectionne.Texte, normal);
 
+                        if (etat.Dilemmes != null)
+                        {
+                            var lignesDossier = new System.Text.StringBuilder();
+                            foreach (var dossier in etat.Dilemmes)
+                            {
+                                if (dossier == null || dossier.ResponsableInscrit == null || !String.Equals(dossier.Personne, p.Identifiant, StringComparison.OrdinalIgnoreCase)) continue;
+                                string label = dossier.Sujet == SujetDilemme.Registres ? "Registre" : dossier.Sujet == SujetDilemme.Dossier ? "Demande de repos" : "Rapport";
+                                if (lignesDossier.Length > 0) lignesDossier.Append("\n");
+                                lignesDossier.Append(label).Append(" : ").Append(dossier.DocumentFalsifie ? "falsifié" : "conforme");
+                                if (dossier.Sujet != SujetDilemme.Dossier) lignesDossier.Append(" ; responsabilité : ").Append(dossier.ResponsableInscrit);
+                            }
+                            if (lignesDossier.Length > 0) GUI.Label(new Rect(88, y + 425, Math.Max(1, zone.width - 115), 70), lignesDossier.ToString(), normal);
+                        }
                         bool suiviReel = etat.Actif && p.Eligible && p.Enceinte && !p.GrossesseTest && jour >= p.DateDebutGrossesse;
                         bool dialoguePossible = etat.Actif && DialogueGrossesse.PeutDiscuter(profil, p, jour);
                         if (dialoguePossible && (interruptionPersonnage != p.Identifiant || interruptionDebut != p.DateDebutGrossesse || interruptionNumero != p.NumeroGrossesse) && GUI.Button(new Rect(365, y + 255, 205, 34), "Discuter", bouton))

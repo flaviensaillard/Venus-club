@@ -66,7 +66,13 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             dilemmesVue.ConfigurerImpact(pontAffection, raison => { if (sauvegardes != null) sauvegardes.SuspendreSuivi(raison); Logger.LogWarning(raison); });
         }
         catch (Exception e) { Logger.LogWarning("Effet des réponses sur l'affection indisponible : " + e.Message); }
-        try { bonusRevenus = new VenusMod.BonusRevenusJeu(Type.GetType("GMClubData, Assembly-CSharp")); intriguesVue.ConfigurerEconomie(bonusRevenus); dilemmesVue.ConfigurerEconomie(bonusRevenus); }
+        try { intriguesVue.ConfigurerEnergie(new VenusMod.EnergieIntrigueJeu(Type.GetType("GirlClass, Assembly-CSharp"), Type.GetType("GMGlobalNumericVariables, Assembly-CSharp"))); }
+        catch (Exception e) { Logger.LogWarning("Énergie des intrigues indisponible : " + e.Message); }
+        try { dilemmesVue.ConfigurerPlanning(new VenusMod.PlanningDilemmesJeu(Type.GetType("GirlClass, Assembly-CSharp"), Type.GetType("GMRecruitmentData, Assembly-CSharp"), Type.GetType("GMGlobalNumericVariables, Assembly-CSharp"))); }
+        catch (Exception e) { Logger.LogWarning("Planning des dilemmes indisponible : " + e.Message); }
+        try { dilemmesVue.ConfigurerReputation(new VenusMod.ReputationIntrigueJeu(Type.GetType("GMClubData, Assembly-CSharp"), Type.GetType("GMGlobalNumericVariables, Assembly-CSharp"))); }
+        catch (Exception e) { Logger.LogWarning("Réputation des intrigues indisponible : " + e.Message); }
+        try { bonusRevenus = new VenusMod.BonusRevenusJeu(Type.GetType("GMClubData, Assembly-CSharp")); intriguesVue.ConfigurerEconomie(bonusRevenus); intriguesVue.ConfigurerAide(bonusRevenus); dilemmesVue.ConfigurerEconomie(bonusRevenus); }
         catch (Exception e) { Logger.LogWarning("Bonus de revenus indisponible : " + e.Message); }
         try { sauvegardes = new VenusMod.IntegrationSauvegardes(Path.Combine(Application.persistentDataPath, "VenusClubMod")); }
         catch (Exception e) { Logger.LogWarning("Persistance indisponible : " + e.Message); }
@@ -212,6 +218,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             int jour = lecture.Jour();
             if (!VerifierJour(jour)) return;
             var profils = lecture.AdultesConfirmes(confirms);
+            VenusMod.DilemmesGrossesse.EnregistrerSurveillance(sauvegardes.Etat, profils, jour, personne);
             // Le bonus ne s'applique qu'à un suivi déjà présent avant ce service.
             // Un éventuel échec financier ne doit pas bloquer le suivi de grossesse.
             if (bonusRevenus != null && !sauvegardes.Etat.AncienBonusDifferent)

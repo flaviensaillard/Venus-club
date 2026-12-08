@@ -15,12 +15,16 @@ namespace VenusMod
         private object sourceEvaluation;
         private bool attend, enregistrer, confirmerAide, documentsDisponibles;
         private IDepenseAide economie;
+        private IPlanningDilemmes planning;
+        private IReputationIntrigue reputation;
         private PontAffection affection;
         private Action<string> suspendre;
         private GUIStyle texte, titre, bouton;
         public bool Ouverte { get { return session != null; } }
         public void ConfigurerIA(string dossier) { ia.Configurer(dossier); }
         public void ConfigurerEconomie(IDepenseAide e) { economie = e; }
+        public void ConfigurerPlanning(IPlanningDilemmes p) { planning = p; }
+        public void ConfigurerReputation(IReputationIntrigue r) { reputation = r; }
         public void ConfigurerDocuments(bool disponible) { documentsDisponibles = disponible; }
         public void ConfigurerImpact(PontAffection a, Action<string> s) { affection = a; suspendre = s; }
         public void Fermer()
@@ -116,18 +120,18 @@ namespace VenusMod
             GUI.Label(new Rect(105, 605, 1330, 80), String.IsNullOrWhiteSpace(texteIA) ? (attente ? "Elle cherche ses mots…" : Scenario(d).Texte) : texteIA, texte);
             if (confirmerAide)
             {
-                GUI.Label(new Rect(105, 690, 1280, 65), (d.Sujet == SujetDilemme.Dette ? (d.Phase == PhaseDilemme.Initial ? "Prélever 200 $ sur son compte pour le club ?" : "Rembourser 200 $ à la fille depuis le club ?") : (d.Sujet == SujetDilemme.Silence ? "Verser pour demander son silence : " : "Verser une aide : ") + TransactionAide.Montant + " $ depuis l’argent du club ?"), texte);
+                GUI.Label(new Rect(105, 690, 1280, 65), ((d.Sujet == SujetDilemme.Diviser || d.Sujet == SujetDilemme.Complicite) ? "Proposer 200 $ ; elle peut refuser. Paiement si elle accepte ?" : (d.Sujet == SujetDilemme.Dette || d.Sujet == SujetDilemme.Registres) ? (d.Phase == PhaseDilemme.Initial ? "Prélever 200 $ sur son compte pour le club ?" : "Rembourser 200 $ à la fille depuis le club ?") : (d.Sujet == SujetDilemme.Silence ? "Verser pour demander son silence : " : "Verser une aide : ") + TransactionAide.Montant + " $ depuis l’argent du club ?"), texte);
                 bool avant = GUI.enabled;
                 try
                 {
                     GUI.enabled = avant && economie != null && economie.DisponibleAide;
-                    if (GUI.Button(new Rect(105, 760, 350, 50), d.Sujet == SujetDilemme.Dette && d.Phase == PhaseDilemme.Initial ? "Confirmer le prélèvement" : "Confirmer le versement", bouton))
+                    if (GUI.Button(new Rect(105, 760, 350, 50), (d.Sujet == SujetDilemme.Dette || d.Sujet == SujetDilemme.Registres) && d.Phase == PhaseDilemme.Initial ? "Confirmer le prélèvement" : (d.Sujet == SujetDilemme.Diviser || d.Sujet == SujetDilemme.Complicite) ? "Confirmer la proposition" : "Confirmer le versement", bouton))
                     {
-                        ResultatAide resultat = d.Sujet == SujetDilemme.Dette ? TransactionAide.ConfirmerDette(e, profils, jour, d, economie, d.Phase == PhaseDilemme.Suite) : d.Sujet == SujetDilemme.Silence ? TransactionAide.ConfirmerSilence(e, profils, jour, d, economie) : TransactionAide.Confirmer(e, profils, jour, d, economie);
+                        ResultatAide resultat = (d.Sujet == SujetDilemme.Diviser || d.Sujet == SujetDilemme.Complicite) ? TransactionAide.ConfirmerFaveur(e, profils, jour, d, economie) : d.Sujet == SujetDilemme.AideConditionnelle ? TransactionAide.ConfirmerAideConditionnelle(e, profils, jour, d, economie) : (d.Sujet == SujetDilemme.Dette || d.Sujet == SujetDilemme.Registres) ? TransactionAide.ConfirmerDette(e, profils, jour, d, economie, d.Phase == PhaseDilemme.Suite) : d.Sujet == SujetDilemme.Silence ? TransactionAide.ConfirmerSilence(e, profils, jour, d, economie) : TransactionAide.Confirmer(e, profils, jour, d, economie);
                         if (resultat == ResultatAide.Incertain) { if (suspendre != null) suspendre("versement d'aide non confirmé."); Fermer(); return true; }
                         if (resultat == ResultatAide.Effectue)
                         {
-                            if ((d.Sujet == SujetDilemme.Silence || d.Sujet == SujetDilemme.Dette) && affection != null && affection.AppliquerDilemme(e, profils, profil, fiche, jour, d, d.Sujet == SujetDilemme.Dette && d.ChoixFinal == ChoixDilemme.Reparer ? 1 : -1) == ResultatAffection.Incertain && suspendre != null)
+                            if ((d.Sujet == SujetDilemme.Silence || d.Sujet == SujetDilemme.Dette || d.Sujet == SujetDilemme.Registres || d.Sujet == SujetDilemme.AideConditionnelle || d.Sujet == SujetDilemme.Diviser || d.Sujet == SujetDilemme.Complicite) && affection != null && affection.AppliquerDilemme(e, profils, profil, fiche, jour, d, ((d.Sujet == SujetDilemme.Dette || d.Sujet == SujetDilemme.Registres) && d.ChoixFinal == ChoixDilemme.Reparer) || d.Sujet == SujetDilemme.AideConditionnelle ? 1 : -1) == ResultatAffection.Incertain && suspendre != null)
                                 suspendre("affection de paiement non confirmée.");
                             Fermer(); return true;
                         }
@@ -156,7 +160,7 @@ namespace VenusMod
             if (DilemmesGrossesse.EstSombre(d.Sujet))
             {
                 choix = d.Phase == PhaseDilemme.Initial ? new[] { ChoixDilemme.Respecter, ChoixDilemme.Abuser } : new[] { ChoixDilemme.Reparer, ChoixDilemme.Persister };
-                noms = d.Phase == PhaseDilemme.Initial ? new[] { HistoiresSombres.BoutonRespect(d.Sujet), HistoiresSombres.BoutonAbus(d.Sujet) } : new[] { d.Sujet == SujetDilemme.Dette ? "Rembourser les frais" : d.Sujet == SujetDilemme.Documents ? "Rendre les papiers" : "Reconnaître et promettre réparation", "Refuser de reconnaître les faits" };
+                noms = d.Phase == PhaseDilemme.Initial ? new[] { HistoiresSombres.BoutonRespect(d.Sujet), HistoiresSombres.BoutonAbus(d.Sujet) } : new[] { (d.Sujet == SujetDilemme.Dette || d.Sujet == SujetDilemme.Registres) ? "Rembourser les frais" : d.Sujet == SujetDilemme.Documents ? "Rendre les papiers" : d.Sujet == SujetDilemme.Surveillance ? "Arrêter la surveillance" : d.Sujet == SujetDilemme.AideConditionnelle ? "Verser l’aide promise" : d.Sujet == SujetDilemme.Rapport ? "Corriger le rapport" : d.Sujet == SujetDilemme.Dossier ? "Corriger le dossier" : "Reconnaître et promettre réparation", "Refuser de reconnaître les faits" };
             }
             else if (d.Sujet == SujetDilemme.Repos) { choix = new[] { ChoixDilemme.Repos, ChoixDilemme.PressionTravail }; noms = new[] { "Lui accorder du repos", "Faire pression pour travailler" }; }
             else if (d.Sujet == SujetDilemme.Aide && d.Phase == PhaseDilemme.Initial) { choix = new[] { ChoixDilemme.AideAccordee, ChoixDilemme.RefuserAide }; noms = new[] { "Proposer une aide financière", "Refuser l'aide" }; }
@@ -170,11 +174,32 @@ namespace VenusMod
                 {
                     if (d.Sujet == SujetDilemme.Documents && choix[i] == ChoixDilemme.Abuser && !documentsDisponibles)
                     { messageAction = "Blocage du départ indisponible sur cette version."; return false; }
-                    if (choix[i] == ChoixDilemme.AideAccordee || ((d.Sujet == SujetDilemme.Silence || d.Sujet == SujetDilemme.Dette) && d.Phase == PhaseDilemme.Initial && choix[i] == ChoixDilemme.Abuser) || (d.Sujet == SujetDilemme.Dette && d.Phase == PhaseDilemme.Suite && choix[i] == ChoixDilemme.Reparer)) { confirmerAide = true; return false; }
+                    if (((d.Sujet == SujetDilemme.Diviser || d.Sujet == SujetDilemme.Complicite) && d.Phase == PhaseDilemme.Initial && choix[i] == ChoixDilemme.Abuser) || (d.Sujet == SujetDilemme.AideConditionnelle && ((d.Phase == PhaseDilemme.Initial && choix[i] == ChoixDilemme.Respecter) || (d.Phase == PhaseDilemme.Suite && choix[i] == ChoixDilemme.Reparer))) || choix[i] == ChoixDilemme.AideAccordee || ((d.Sujet == SujetDilemme.Silence || d.Sujet == SujetDilemme.Dette || d.Sujet == SujetDilemme.Registres) && d.Phase == PhaseDilemme.Initial && choix[i] == ChoixDilemme.Abuser) || ((d.Sujet == SujetDilemme.Dette || d.Sujet == SujetDilemme.Registres) && d.Phase == PhaseDilemme.Suite && choix[i] == ChoixDilemme.Reparer)) { confirmerAide = true; return false; }
+                    bool scandale = d.Phase == PhaseDilemme.Suite && choix[i] == ChoixDilemme.Persister &&
+                        (d.Sujet == SujetDilemme.Secret || d.Sujet == SujetDilemme.Surveillance || d.Sujet == SujetDilemme.Rapport || d.Sujet == SujetDilemme.Registres || d.Sujet == SujetDilemme.Diviser || d.Sujet == SujetDilemme.Complicite);
+                    if (scandale && (reputation == null || !reputation.Disponible)) { messageAction = "Réputation du club indisponible : choix non appliqué."; return false; }
+                    bool? emploi = null;
+                    if (d.Sujet == SujetDilemme.Repos && d.Phase == PhaseDilemme.Initial) emploi = choix[i] == ChoixDilemme.PressionTravail;
+                    else if (d.Sujet == SujetDilemme.Promesse && d.Phase == PhaseDilemme.Suite && choix[i] == ChoixDilemme.TenirPromesse && jour == d.JourProchain) emploi = false;
+                    else if (d.Sujet == SujetDilemme.Aide && d.Phase == PhaseDilemme.Suite && choix[i] == ChoixDilemme.ExigerFaveur) emploi = true;
+                    else if ((d.Sujet == SujetDilemme.Dossier || d.Sujet == SujetDilemme.Dissimuler || d.Sujet == SujetDilemme.AideConditionnelle || d.Sujet == SujetDilemme.Secret) && d.Phase == PhaseDilemme.Initial && choix[i] == ChoixDilemme.Abuser) emploi = true;
+                    if (emploi.HasValue)
+                    {
+                        if (planning == null) { messageAction = "Planning natif indisponible : choix non appliqué."; return false; }
+                        var plan = planning.Affecter(profil.Source, emploi.Value);
+                        if (plan == ResultatPlanning.Refuse) { messageAction = "Affectation refusée : planning, capacité ou énergie incompatibles."; return false; }
+                        if (plan == ResultatPlanning.Incertain) { if (suspendre != null) suspendre("affectation du planning non confirmée."); Fermer(); return true; }
+                    }
                     if (!DilemmesGrossesse.Choisir(e, profils, jour, d.Id, choix[i]))
                     {
+                        if (emploi.HasValue) { if (suspendre != null) suspendre("décision après modification du planning non confirmée."); Fermer(); return true; }
                         messageAction = choix[i] == ChoixDilemme.TenirPromesse ? "Le jour promis est passé." : "Choix indisponible : vérifiez le stock et la situation.";
                         return false;
+                    }
+                    if (scandale)
+                    {
+                        var resultatReputation = reputation.Perdre();
+                        if (resultatReputation != ResultatReputation.Effectue) { if (suspendre != null) suspendre("réputation du club non confirmée."); Fermer(); return true; }
                     }
                     int impact = i == 0 ? 1 : -1;
                     if (affection != null && affection.AppliquerDilemme(e, profils, profil, fiche, jour, d, impact) == ResultatAffection.Incertain)

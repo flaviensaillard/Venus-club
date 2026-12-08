@@ -61,6 +61,9 @@ namespace VenusMod
         [OptionalField] public bool SceneDejaOuverte;
         [OptionalField] public bool PropositionIAAppliquee;
         [OptionalField] public int PaiementProtection;
+        [OptionalField] public bool EnergiePlainteInitiale, EnergiePlainteSeconde;
+        [OptionalField] public int AideAllieePromise, AideAllieeVersee;
+        [OptionalField] public bool AllieeResiste;
     }
 
     [DataContract]
@@ -248,7 +251,7 @@ namespace VenusMod
                 texte.Append("La locutrice est la seconde personne qui rapporte une plainte, et vient d'apprendre les faits précédents. ");
             if (dossier.Etape == EtapeIntrigue.Alliee && second != null) texte.Append("La locutrice souhaite soutenir ses collègues. ");
             if (dossier.Etape == EtapeIntrigue.Confrontation && second != null && dossier.ChoixAlliee == ChoixIntrigue.Diviser)
-                texte.Append("Une collègue a cessé de les soutenir. La locutrice ne connaît pas nécessairement la raison. ");
+                texte.Append(dossier.AllieeResiste ? "Une collègue continue de soutenir les victimes malgré les pressions du patron. " : "Une collègue a cessé de les soutenir. La locutrice ne connaît pas nécessairement la raison. ");
             return texte.ToString();
         }
         private static bool TextePropositionValide(string texte, int max)
@@ -367,6 +370,8 @@ namespace VenusMod
         {
             // Le choix payant ne peut passer que par la transaction confirmée.
             if (choix == ChoixIntrigue.ProtegerContrePaiement) return false;
+            DossierIntrigue d = Dossier(etat, dossierId);
+            if (d != null && d.Etape == EtapeIntrigue.Alliee && choix == ChoixIntrigue.Ecouter) return false;
             return ChoisirInterne(etat, profils, jour, dossierId, choix, secondePersonne);
         }
         internal static bool PeutProtegerContrePaiement(EtatPartie etat, IList<ProfilJeu> profils, int jour, DossierIntrigue d)
@@ -384,6 +389,20 @@ namespace VenusMod
             if (!ChoisirInterne(etat, profils, jour, d.Id, ChoixIntrigue.ProtegerContrePaiement, null)) return false;
             d.PaiementProtection = TransactionProtection.Montant;
             return true;
+        }
+        internal static bool PeutVerserAlliee(EtatPartie etat, IList<ProfilJeu> profils, int jour, DossierIntrigue d, string identite)
+        {
+            IncidentIntrigue initial = d == null ? null : Incident(etat, d.IncidentInitial);
+            IncidentIntrigue second = d == null ? null : Incident(etat, d.IncidentSecond);
+            return EtatValide(etat, jour) && jour < Int32.MaxValue - 1 && d != null && Dossier(etat, d.Id) == d && d.Etape == EtapeIntrigue.Alliee &&
+                jour >= d.JourProchain && jour > d.DernierChoixJour && d.AideAllieeVersee == 0 && initial != null && second != null &&
+                String.Equals(initial.Temoin, identite, StringComparison.OrdinalIgnoreCase) && PersonneValide(etat, profils, identite) &&
+                LirePour(etat, profils, jour, initial.Id, identite) != null && LirePour(etat, profils, jour, second.Id, identite) != null;
+        }
+        internal static bool EnregistrerAideAlliee(EtatPartie etat, IList<ProfilJeu> profils, int jour, DossierIntrigue d, string identite)
+        {
+            if (!PeutVerserAlliee(etat, profils, jour, d, identite) || !ChoisirInterne(etat, profils, jour, d.Id, ChoixIntrigue.Ecouter, identite)) return false;
+            d.AideAllieeVersee = TransactionAide.Montant; d.AideAllieePromise = 0; return true;
         }
         private static bool ChoisirInterne(EtatPartie etat, IList<ProfilJeu> profils, int jour, string dossierId, ChoixIntrigue choix, string secondePersonne)
         {
@@ -444,6 +463,7 @@ namespace VenusMod
                 bool alliee = !String.IsNullOrEmpty(initial.Temoin) && !String.Equals(initial.Temoin, second.Personne, StringComparison.OrdinalIgnoreCase) &&
                     PersonneValide(etat, profils, initial.Temoin);
                 d.Etape = alliee ? EtapeIntrigue.Alliee : EtapeIntrigue.Confrontation;
+                if (alliee) d.AideAllieePromise = TransactionAide.Montant;
             }
             else if (d.Etape == EtapeIntrigue.Alliee)
             {
@@ -451,6 +471,9 @@ namespace VenusMod
                 if (second == null || (choix != ChoixIntrigue.Ecouter && choix != ChoixIntrigue.Diviser) ||
                     !String.Equals(initial.Temoin, secondePersonne, StringComparison.OrdinalIgnoreCase) ||
                     LirePour(etat, profils, jour, initial.Id, initial.Temoin) == null || LirePour(etat, profils, jour, second.Id, initial.Temoin) == null) return false;
+                if (choix == ChoixIntrigue.Diviser && etat.Personnages != null)
+                    foreach (var f in etat.Personnages) if (f != null && String.Equals(f.Identifiant, initial.Temoin, StringComparison.OrdinalIgnoreCase))
+                    { d.AllieeResiste = f.Temperament == TemperamentMod.Directe || f.BienEtre < 40; break; }
                 d.ChoixAlliee = choix; d.Etape = EtapeIntrigue.Confrontation;
             }
             else if (d.Etape == EtapeIntrigue.Confrontation)
@@ -529,6 +552,23 @@ namespace VenusMod
                 return Intrigues.ChoisirProtectionPayee(etat, profils, jour, dossier) ? ResultatProtection.Effectue : ResultatProtection.Incertain;
             }
             catch (Exception) { return ResultatProtection.Incertain; }
+        }
+    }
+
+    public static class TransactionAlliee
+    {
+        public static ResultatAide Confirmer(EtatPartie e, IList<ProfilJeu> profils, int jour, DossierIntrigue d, string id, IDepenseAide economie)
+        {
+            if (economie == null || !economie.DisponibleAide || !Intrigues.PeutVerserAlliee(e, profils, jour, d, id)) return ResultatAide.Refuse;
+            ProfilJeu p = null;
+            foreach (var candidat in profils) if (candidat != null && String.Equals(candidat.Dossier, id, StringComparison.OrdinalIgnoreCase)) { if (p != null) return ResultatAide.Refuse; p = candidat; }
+            if (p == null || p.Source == null) return ResultatAide.Refuse;
+            try
+            {
+                if (!economie.VerserAide(p.Source)) return ResultatAide.Refuse;
+                return Intrigues.EnregistrerAideAlliee(e, profils, jour, d, id) ? ResultatAide.Effectue : ResultatAide.Incertain;
+            }
+            catch (Exception) { return ResultatAide.Incertain; }
         }
     }
 

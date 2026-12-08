@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VenusMod
 {
     // Vue autonome : l'appelant contrôle le bureau, le rapport natif et la session.
-    // Les choix ne modifient que les données narratives du mod ; aucun paiement n'est simulé.
+    // Les incidents inventés ont des effets expérimentaux sur l'énergie et l'économie du jeu.
     public sealed class IntriguesUI
     {
         private readonly OllamaDialogues ollama = new OllamaDialogues();
@@ -19,7 +19,12 @@ namespace VenusMod
         private object sourceEvaluation;
         private string incidentEvaluation;
         private PontAffection affection;
+        private IEnergieIntrigue energie;
+        public void ConfigurerEnergie(IEnergieIntrigue pont) { energie = pont; }
         private IEncaissementProtection economie;
+        private IDepenseAide economieAide;
+        private bool confirmationAlliee;
+        public void ConfigurerAide(IDepenseAide source) { economieAide = source; }
         private bool confirmationProtection;
         private string messageProtection;
         public void ConfigurerEconomie(IEncaissementProtection source) { economie = source; }
@@ -30,7 +35,7 @@ namespace VenusMod
         public void ConfigurerIA(string chemin) { ollama.Configurer(chemin); }
         public void Fermer()
         {
-            session = null; dossierId = null; messageJoueur = ""; confirmationProtection = false; messageProtection = null;
+            session = null; dossierId = null; messageJoueur = ""; confirmationProtection = false; confirmationAlliee = false; messageProtection = null;
             lock (verrou) { generation++; texteGenere = null; attente = false; reponseAEnregistrer = false; evaluationEnAttente = 0; sourceEvaluation = null; incidentEvaluation = null; }
         }
         private static IncidentIntrigue Incident(EtatPartie etat, string id)
@@ -87,6 +92,16 @@ namespace VenusMod
                 d.Etape == EtapeIntrigue.Revelation && second != null ? second.Personne : parle.Personne;
             ProfilJeu profil = Profil(profils, locutrice); PersonnageEtat fiche = Fiche(etat, locutrice);
             if (profil == null || fiche == null || Intrigues.LirePour(etat, profils, jour, parle.Id, locutrice) == null) return false;
+            bool plainteInitiale = d.Etape == EtapeIntrigue.Plainte && !d.EnergiePlainteInitiale;
+            bool plainteSeconde = d.Etape == EtapeIntrigue.SecondePlainte && !d.EnergiePlainteSeconde;
+            if (plainteInitiale || plainteSeconde)
+            {
+                if (energie == null) return false;
+                ResultatEnergie resultat = energie.Appliquer(profil.Source);
+                if (resultat == ResultatEnergie.Refuse) return false;
+                if (resultat == ResultatEnergie.Incertain) { if (suspendre != null) suspendre("énergie après incident non confirmée."); return false; }
+                if (plainteInitiale) d.EnergiePlainteInitiale = true; else d.EnergiePlainteSeconde = true;
+            }
             Fermer(); session = etat; dossierId = d.Id; d.SceneDejaOuverte = true;
             if (d.Etape == EtapeIntrigue.Plainte || d.Etape == EtapeIntrigue.SecondePlainte || d.Etape == EtapeIntrigue.Avertissement)
             {
@@ -182,11 +197,30 @@ namespace VenusMod
                 else if (d.Etape == EtapeIntrigue.Alliee)
                     replique = "J'ai écouté les deux filles. Elles ont besoin de soutien, pas qu'on les réduise au silence. Tu comptes encore m'aider si je reste à leurs côtés ?";
                 else if (d.Etape == EtapeIntrigue.Confrontation)
-                    replique = d.ChoixAlliee == ChoixIntrigue.Diviser ? "On a comparé nos histoires. Ma collègue refuse maintenant de nous soutenir : qu'est-ce que tu lui as dit ?" :
+                    replique = d.ChoixAlliee == ChoixIntrigue.Diviser ? (d.AllieeResiste ? "Notre collègue m'a dit que tu la menaçais. Elle nous soutient quand même. Qu'est-ce que tu comptes faire ?" : "On a comparé nos histoires. Ma collègue refuse maintenant de nous soutenir : qu'est-ce que tu lui as dit ?") :
                         "On a comparé nos histoires à propos de " + contexte.ClientNom + ". Tu savais déjà ce que je t'avais raconté : explique-nous tes choix.";
                 else replique = Intrigues.TexteSecours(contexte, locutrice);
             }
             GUI.Label(new Rect(105, 605, 1330, 80), replique ?? "Conversation indisponible.", texte);
+            if (confirmationAlliee)
+            {
+                GUI.Label(new Rect(105, 690, 1280, 65), "Verser l’aide promise de 200 $ à cette employée depuis le club ?", texte);
+                bool avant = GUI.enabled;
+                try
+                {
+                    GUI.enabled = avant && economieAide != null && economieAide.DisponibleAide;
+                    if (GUI.Button(new Rect(105, 760, 350, 50), "Confirmer l’aide", bouton))
+                    {
+                        var resultat = TransactionAlliee.Confirmer(etat, profils, jour, d, locutrice, economieAide);
+                        if (resultat == ResultatAide.Incertain) { if (suspendre != null) suspendre("aide de l’alliée non confirmée."); Fermer(); return true; }
+                        if (resultat == ResultatAide.Effectue) { fiche.AjouterSouvenir(jour, "decision", "Le patron a versé l’aide promise de 200 $."); Fermer(); return true; }
+                        confirmationAlliee = false; messageProtection = "Versement refusé : vérifiez le solde et l’économie.";
+                    }
+                }
+                finally { GUI.enabled = avant; }
+                if (GUI.Button(new Rect(490, 760, 350, 50), "Annuler", bouton)) confirmationAlliee = false;
+                return false;
+            }
             if (confirmationProtection)
             {
                 GUI.Label(new Rect(105, 690, 1280, 65), "Accepter " + TransactionProtection.Montant + " $ du client pour le protéger ? Cette décision ajoute cette somme à l'argent du jeu.", texte);
@@ -251,7 +285,7 @@ namespace VenusMod
             else if (d.Etape == EtapeIntrigue.Alliee)
             {
                 choix = new[] { ChoixIntrigue.Ecouter, ChoixIntrigue.Diviser };
-                libelles = new[] { "Respecter son soutien aux filles", "Menacer de lui retirer mon aide" };
+                libelles = new[] { "Verser son aide promise", "Suspendre son aide pour la menacer" };
             }
             else if (d.Etape == EtapeIntrigue.Confrontation)
             {
@@ -266,6 +300,7 @@ namespace VenusMod
             for (int i = 0; i < choix.Length; i++)
                 if (GUI.Button(new Rect(105 + i * 440, 730, 410, 60), libelles[i], bouton))
                 {
+                    if (d.Etape == EtapeIntrigue.Alliee && choix[i] == ChoixIntrigue.Ecouter) { confirmationAlliee = true; return false; }
                     if (choix[i] == ChoixIntrigue.ProtegerContrePaiement) { confirmationProtection = true; messageProtection = null; return false; }
                     if (!Intrigues.Choisir(etat, profils, jour, d.Id, choix[i], locutrice)) return false;
                     fiche.AjouterSouvenir(jour, "decision", libelles[i].Replace("\n", " "));
@@ -274,7 +309,7 @@ namespace VenusMod
                     { if (suspendre != null) suspendre("affection d'intrigue non confirmée."); }
                     Fermer(); return true;
                 }
-            GUI.Label(new Rect(105, 800, 1250, 30), "Choix narratif : sauvegardez sur le slot chargé pour le conserver.", texte);
+            GUI.Label(new Rect(105, 800, 1250, 30), "Sauvegardez sur le slot chargé pour conserver ce choix.", texte);
             return false;
         }
     }
