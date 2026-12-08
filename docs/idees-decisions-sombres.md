@@ -35,3 +35,7 @@ Ce sont uniquement des propositions narratives fictives, sans réalisation ni te
 ## Retour de bâton — idée retenue par le joueur
 
 Les filles comparent leurs souvenirs, confrontent les mensonges du patron et se font une opinion selon leurs expériences individuelles. Le joueur peut tenter de réparer, les dresser les unes contre les autres ou persister. Cette idée reste à concevoir et n'est pas implémentée ; la mémoire croisée n'existe pas encore.
+
+## Couvrir une agression — idée retenue par le joueur
+
+Une employée adulte accuse un client important d'une agression. Le patron peut la soutenir ou étouffer l'affaire pour protéger les revenus du club et faire pression sur les témoins. Cette idée reste à concevoir : les faits et les conséquences ne sont ni implémentés ni validés en jeu.
