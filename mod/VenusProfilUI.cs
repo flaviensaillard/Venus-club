@@ -18,7 +18,7 @@ namespace VenusMod
         private string transfertPersonnage, retourTransfertPersonnage, retourTransfert;
         private ChoixNaissance? transfertDestination;
         private string discussionPersonnage;
-        private int discussionDebut = -1, discussionNumero;
+        private int discussionDebut = -1, discussionNumero, discussionAccouchement = -1;
         private string repliqueDiscussion;
         private int scenarioDiscussion = -1, generationDiscussion;
         private readonly object verrouDialogue = new object();
@@ -130,10 +130,11 @@ namespace VenusMod
                             GUI.Label(new Rect(305, y + 105, Math.Max(1, zone.width - 345), 64), messageSelectionne.Texte, normal);
 
                         bool suiviReel = etat.Actif && p.Eligible && p.Enceinte && !p.GrossesseTest && jour >= p.DateDebutGrossesse;
-                        if (suiviReel && (interruptionPersonnage != p.Identifiant || interruptionDebut != p.DateDebutGrossesse || interruptionNumero != p.NumeroGrossesse) && GUI.Button(new Rect(365, y + 255, 205, 34), "Discuter", bouton))
+                        bool dialoguePossible = etat.Actif && DialogueGrossesse.PeutDiscuter(profil, p, jour);
+                        if (dialoguePossible && (interruptionPersonnage != p.Identifiant || interruptionDebut != p.DateDebutGrossesse || interruptionNumero != p.NumeroGrossesse) && GUI.Button(new Rect(365, y + 255, 205, 34), "Discuter", bouton))
                         {
                             discussionPersonnage = p.Identifiant;
-                            discussionDebut = p.DateDebutGrossesse; discussionNumero = p.NumeroGrossesse; repliqueDiscussion = null; scenarioDiscussion = -1;
+                            discussionDebut = p.DateDebutGrossesse; discussionNumero = p.NumeroGrossesse; discussionAccouchement = p.DernierAccouchement; repliqueDiscussion = null; scenarioDiscussion = -1;
                             interruptionPersonnage = null;
                             naissancePersonnage = null;
                             naissanceChoix = null;
@@ -209,9 +210,10 @@ namespace VenusMod
                 if (adultes[i] != null && String.Equals(adultes[i].Dossier, discussionPersonnage, StringComparison.OrdinalIgnoreCase))
                 { if (choisi != null) { FermerDiscussion(); return; } choisi = adultes[i]; indice = i; }
             PersonnageEtat personne = choisi == null ? null : TrouverExistant(etat, choisi.Dossier);
-            string dialogue = personne != null && personne.DateDebutGrossesse == discussionDebut && personne.NumeroGrossesse == discussionNumero
-                ? DialogueGrossesse.Message(choisi, personne, jour) : null;
-            if (dialogue == null) { FermerDiscussion(); return; }
+            bool contexteValide = personne != null && personne.DateDebutGrossesse == discussionDebut && personne.NumeroGrossesse == discussionNumero &&
+                personne.DernierAccouchement == discussionAccouchement && DialogueGrossesse.PeutDiscuter(choisi, personne, jour);
+            if (!contexteValide) { FermerDiscussion(); return; }
+            bool apresNaissance = !personne.Enceinte;
             Styles();
             GUI.BeginGroup(zone);
             try
@@ -223,7 +225,24 @@ namespace VenusMod
                     if (GUI.Button(new Rect(600, 460, 360, 50), "Retour", bouton)) FermerDiscussion();
                     return;
                 }
+                // Reproduit le choix de fond natif du dialogue, sans modifier son système global.
+                Type chaines = Type.GetType("StaticStrings, Assembly-CSharp");
+                string cheminBureau = RessourcesDialogues.CheminBureau(chaines);
+                Sprite fondNatif = String.IsNullOrEmpty(cheminBureau) ? null : Resources.Load<Sprite>(cheminBureau);
+                if (fondNatif != null && fondNatif.texture != null)
+                {
+                    Rect r = fondNatif.textureRect; Texture t = fondNatif.texture;
+                    GUI.DrawTextureWithTexCoords(new Rect(0, 0, zone.width, zone.height), t,
+                        new Rect(r.x / t.width, r.y / t.height, r.width / t.width, r.height / t.height));
+                }
+                // Girlpack externe : sprite chargé par le jeu ; fille interne : chemin natif de dialogue.
                 Sprite portrait = choisi.Portrait as Sprite;
+                string cheminPortrait = RessourcesDialogues.CheminPortrait(choisi, chaines);
+                if (!String.IsNullOrEmpty(cheminPortrait))
+                {
+                    Sprite natif = Resources.Load<Sprite>(cheminPortrait);
+                    if (natif != null) portrait = natif;
+                }
                 if (portrait != null && portrait.texture != null)
                 {
                     Rect source = portrait.textureRect; Texture texture = portrait.texture;
@@ -237,9 +256,11 @@ namespace VenusMod
                 if (scenarioDiscussion < 0)
                 {
                     GUI.Label(new Rect(105, 605, 1300, 35), "De quoi voulez-vous parler ?", normal);
+                    int emplacement = 0;
                     for (int i = 0; i < ScenariosGrossesse.Tous.Length; i++)
                     {
-                        int colonne = i % 5, ligne = i / 5;
+                        if (apresNaissance && i != 5 && i != 6 && i != 8 && i != 9) continue;
+                        int colonne = emplacement % 5, ligne = emplacement / 5; emplacement++;
                         if (GUI.Button(new Rect(105 + colonne * 270, 650 + ligne * 65, 255, 48), ScenariosGrossesse.Tous[i].Titre, bouton))
                         {
                             scenarioDiscussion = i; repliqueDiscussion = null;
@@ -254,7 +275,10 @@ namespace VenusMod
                 bool enregistrer;
                 lock (verrouDialogue) { reponseIA = texteOllama; attend = attenteOllama; enregistrer = reponseAEnregistrer; reponseAEnregistrer = false; }
                 if (enregistrer && reponseIA != null) personne.AjouterSouvenir(jour, "fille", reponseIA);
-                string texteScene = repliqueDiscussion ?? (attend ? "Elle réfléchit…" : reponseIA ?? ScenariosGrossesse.Tous[scenarioDiscussion].Texte);
+                string secours = ScenariosGrossesse.Tous[scenarioDiscussion].Texte;
+                if (apresNaissance && scenarioDiscussion == 5) secours = "Après l'accouchement, j'ai besoin qu'on parle de la suite et de l'organisation pour l'enfant.";
+                if (apresNaissance && scenarioDiscussion == 8) secours = "Patron, après l'accouchement j'ai besoin de souffler. Parlons du retour au club quand je serai prête.";
+                string texteScene = repliqueDiscussion ?? (attend ? "Elle réfléchit…" : reponseIA ?? secours);
                 GUI.Label(new Rect(105, 605, 1340, 85), texteScene, normal);
                 if (!attend && reponseIA == null && repliqueDiscussion == null)
                     GUI.Label(new Rect(105, 680, 850, 25), "Ollama indisponible : texte de secours. Réessayez en envoyant un message.", normal);
@@ -289,7 +313,7 @@ namespace VenusMod
                         }
                 }
                 finally { GUI.enabled = precedent; }
-                if (GUI.Button(new Rect(420, 765, 340, 43), "Parlons d'une interruption.", bouton))
+                if (!apresNaissance && GUI.Button(new Rect(420, 765, 340, 43), "Parlons d'une interruption.", bouton))
                 {
                     personne.AjouterSouvenir(jour, "joueur", "Parlons d'une interruption.");
                     interruptionPersonnage = personne.Identifiant;

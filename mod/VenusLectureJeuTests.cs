@@ -53,8 +53,13 @@ public static class VenusLectureJeuTests
         liste[0].Energie = null;
         Verifier(DialogueGrossesse.Message(liste[0], suivi, 3).Contains("ne sais pas"), "énergie absente non interprétée");
         profilTestIdentite(liste[0], suivi);
+        Verifier(DialogueGrossesse.PeutDiscuter(liste[0], suivi, 3), "discussion pendant grossesse");
+        suivi.DateDebutGrossesse = -1; suivi.DernierAccouchement = 3;
+        Verifier(DialogueGrossesse.PeutDiscuter(liste[0], suivi, 3) && DialogueGrossesse.PeutDiscuter(liste[0], suivi, 7) && !DialogueGrossesse.PeutDiscuter(liste[0], suivi, 8), "discussion postnatale limitée à la lactation");
+        Verifier(!DialogueGrossesse.PeutDiscuter(liste[0], suivi, 2), "discussion refusée avant naissance");
+        suivi.DateDebutGrossesse = 1; suivi.DernierAccouchement = -1;
         suivi.GrossesseTest = true;
-        Verifier(DialogueGrossesse.Message(liste[0], suivi, 3) == null, "pas de conversation réelle pour une démo");
+        Verifier(DialogueGrossesse.Message(liste[0], suivi, 3) == null && !DialogueGrossesse.PeutDiscuter(liste[0], suivi, 3), "pas de conversation réelle pour une démo");
         Verifier(LectureJeu.EnergieDe(new object()) == null && LectureJeu.EnergieDe(new FaussePersonne { energy = float.NaN }) == null && LectureJeu.EnergieDe(new FaussePersonne { energy = 101 }) == null, "énergie absente ou invalide");
         FauxJeu.recruitedGirlsList.Add(new FaussePersonne { name = "Doublon", folderName = "a", age = 12 });
         Verifier(lecture.AdultesConfirmes(autorises).Count == 0, "doublon exclu");

@@ -14,6 +14,7 @@ run() {
 run VenusEtatTests "$SRC/VenusEtatTests.cs"
 run VenusNotificationsTests "$SRC/VenusNotificationsTests.cs"
 run VenusLectureJeuTests "$SRC/VenusLectureJeuTests.cs"
+run VenusRessourcesTests "$SRC/VenusRessources.cs" "$SRC/VenusRessourcesTests.cs"
 run VenusDialoguesTests "$SRC/VenusDialogues.cs" "$SRC/VenusDialoguesTests.cs"
 run VenusStockageTests "$SRC/VenusStockage.cs" "$SRC/VenusStockageTests.cs"
 run VenusSessionTests "$SRC/VenusStockage.cs" "$SRC/VenusSession.cs" "$SRC/VenusSessionTests.cs"

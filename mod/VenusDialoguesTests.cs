@@ -16,6 +16,11 @@ public static class VenusDialoguesTests
         var autre = new PersonnageEtat { Identifiant = "g", Age = 25, MajoriteConfirmee = true };
         V(autre.SouvenirsDialogues == null, "mémoires séparées par personnage");
         V(OllamaDialogues.ContexteMemoire(e).Contains("Soutien confirmé") && OllamaDialogues.ContexteMemoire(e).Contains("reposes"), "mémoire transmise");
+        e.AjouterSouvenir(1, "fille", "Le bracelet bleu est important.");
+        for (int i = 0; i < 25; i++) e.AjouterSouvenir(4, "joueur", "Un échange récent ordinaire.");
+        V(!OllamaDialogues.ContexteMemoire(e).Contains("bracelet bleu"), "ancien échange hors fenêtre récente");
+        V(OllamaDialogues.ContexteMemoire(e, "Parlons de ton bracelet").Contains("bracelet bleu"), "rappel pertinent d'un échange ancien");
+        V(!OllamaDialogues.ContexteMemoire(autre, "bracelet").Contains("bracelet bleu"), "aucun rappel d'une autre fille");
         V(OllamaDialogues.LirePersonnalite("[f]\nCalme\n[g]\nPétillante", "f") == "Calme", "personnalité par dossier");
         V(OllamaDialogues.LirePersonnalite("[f]\nCalme", "g") == null, "pas de personnalité d'une autre fille");
         if (args.Length > 0) {

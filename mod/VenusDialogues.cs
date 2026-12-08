@@ -59,7 +59,8 @@ namespace VenusMod
             }
             return resultat.Length == 0 ? null : resultat.ToString();
         }
-        public static string ContexteMemoire(PersonnageEtat personne)
+        public static string ContexteMemoire(PersonnageEtat personne) { return ContexteMemoire(personne, null); }
+        public static string ContexteMemoire(PersonnageEtat personne, string message)
         {
             var sb = new StringBuilder(); var m = personne.SouvenirsDialogues;
             if (m == null) return "Aucun souvenir enregistré.";
@@ -67,8 +68,35 @@ namespace VenusMod
             // Dernières décisions séparément, pour ne pas les perdre derrière de nombreux échanges.
             for (int i = m.Count - 1; i >= 0 && nombre < 12; i--)
             { var e = m[i]; if (e != null && e.Role == "decision") { sb.Append("Jour ").Append(e.Jour).Append(" — décision confirmée : ").Append(e.Texte).Append("\n"); nombre++; } }
-            sb.Append("Échanges récents (extrait incomplet) :\n");
             int debut = Math.Max(0, m.Count - 20);
+            // Rappel borné : retrouve jusqu'à six échanges anciens par mots présents dans la question.
+            // Il ne résume ni n'invente de faits et ne cherche jamais dans une autre fille.
+            var mots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!String.IsNullOrWhiteSpace(message))
+            {
+                var mot = new StringBuilder();
+                foreach (char c in message)
+                {
+                    if (Char.IsLetterOrDigit(c)) mot.Append(Char.ToLowerInvariant(c));
+                    else { if (mot.Length >= 5) mots.Add(mot.ToString()); mot.Length = 0; }
+                }
+                if (mot.Length >= 5) mots.Add(mot.ToString());
+            }
+            var anciens = new List<SouvenirDialogue>();
+            for (int i = debut - 1; i >= 0 && anciens.Count < 6 && mots.Count > 0; i--)
+            {
+                var e = m[i];
+                if (e == null || (e.Role != "joueur" && e.Role != "fille") || String.IsNullOrEmpty(e.Texte)) continue;
+                foreach (string mot in mots)
+                    if (e.Texte.IndexOf(mot, StringComparison.OrdinalIgnoreCase) >= 0) { anciens.Add(e); break; }
+            }
+            if (anciens.Count > 0)
+            {
+                sb.Append("Échanges anciens éventuellement pertinents :\n");
+                for (int i = anciens.Count - 1; i >= 0; i--)
+                    sb.Append("Jour ").Append(anciens[i].Jour).Append(" — ").Append(anciens[i].Role).Append(" : ").Append(anciens[i].Texte).Append("\n");
+            }
+            sb.Append("Échanges récents (extrait incomplet) :\n");
             for (int i = debut; i < m.Count; i++)
             { var e = m[i]; if (e != null && (e.Role == "joueur" || e.Role == "fille")) sb.Append("Jour ").Append(e.Jour).Append(" — ").Append(e.Role).Append(" : ").Append(e.Texte).Append("\n"); }
             return sb.ToString();
@@ -118,10 +146,12 @@ namespace VenusMod
             // Invariant ajouté aussi si les anciennes consignes utilisateur sont déjà installées.
             systeme += "\nContexte prioritaire : le joueur est le patron du bordel et du club, jamais le père. La grossesse résulte d'une erreur de la fille avec un client ; le père est l'un des clients. N'invente ni son identité ni la nature exacte de l'erreur ou de la rencontre. Ne présente jamais le patron comme le père et ne dis pas notre bébé en parlant de lui. Selon sa personnalité la fille peut parler crûment, se fâcher ou défendre subtilement sa préférence ; elle ne prend aucune décision de jeu par ses paroles.";
             if (String.IsNullOrWhiteSpace(personnalite)) personnalite = "Aucune description personnalisée disponible ; ne pas inventer de faits personnels.";
-            string historique = ContexteMemoire(personne);
+            string historique = ContexteMemoire(personne, message);
             string contexte = "Personnage adulte : " + (profil.Nom ?? profil.Dossier) + ". Personnalité fictive : " + personnalite + "\nSujet : " + scenario.Consigne +
                 "\nJour actuel : " + (jour >= 0 ? jour.ToString() : "inconnu") + ". Grossesse en cours : " + (personne.Enceinte ? "oui" : "non") +
                 "; jours restants : " + (personne.Enceinte && jour >= 0 ? personne.JoursRestants(jour).ToString() : "inconnus") +
+                "; lactation en cours : " + (jour >= 0 && personne.EnLactation(jour) ? "oui" : "non") +
+                "; dernier accouchement : " + (personne.DernierAccouchement >= 0 ? personne.DernierAccouchement.ToString() : "aucun enregistré") +
                 "; pilule : " + (personne.Contraception ? "oui" : "non") + "; naissances : " + personne.Naissances + "; interruptions : " + personne.Interruptions +
                 "; enfants en crèche : " + personne.BebeCreche + "; placements : " + personne.BebePlaces +
                 ". Énergie : " + energie + "; affection : " + affection + "; openness : " + ouverture + "; bratFactor : " + brat +

@@ -38,6 +38,12 @@ namespace VenusMod
 
     public static class DialogueGrossesse
     {
+        public static bool PeutDiscuter(ProfilJeu profil, PersonnageEtat personne, int jour)
+        {
+            if (profil == null || personne == null || profil.Age < 18 || !personne.Eligible ||
+                !String.Equals(profil.Dossier, personne.Identifiant, StringComparison.OrdinalIgnoreCase) || personne.GrossesseTest || jour < 0) return false;
+            return personne.Enceinte ? jour >= personne.DateDebutGrossesse : personne.EnLactation(jour);
+        }
         // Les seuils sont provisoires et n'évaluent pas la santé mentale.
         public static string Message(ProfilJeu profil, PersonnageEtat personne, int jour)
         {
