@@ -29,6 +29,10 @@ public static class VenusDilemmesTests
         V(DilemmesGrossesse.Choisir(e, profils, 2, promesse.Id, ChoixDilemme.PromettreRepos) && !DilemmesGrossesse.Choisir(e, profils, 2, promesse.Id, ChoixDilemme.RomprePromesse), "promesse et délai");
         V(DilemmesGrossesse.Choisir(e, profils, 3, promesse.Id, ChoixDilemme.RomprePromesse) && p.BienEtre == 50 && !ReposApresNaissance.DoitBloquer(e, profils, source, 3), "promesse rompue et mémoire");
         V(p.SouvenirsDialogues.Exists(s => s.Texte.Contains("revenu sur sa promesse")), "souvenir de la rupture");
+        var retard = new EtatPartie { Actif = true }; var r = new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true, DateDebutGrossesse = 1, NumeroGrossesse = 1 }; retard.Personnages.Add(r);
+        var pr = DilemmesGrossesse.Proposer(retard, profils, 2, "a", SujetDilemme.Promesse);
+        V(DilemmesGrossesse.Choisir(retard, profils, 2, pr.Id, ChoixDilemme.PromettreRepos) && !DilemmesGrossesse.Choisir(retard, profils, 4, pr.Id, ChoixDilemme.TenirPromesse), "promesse datée ne peut pas être honorée en retard");
+        V(DilemmesGrossesse.Choisir(retard, profils, 4, pr.Id, ChoixDilemme.RomprePromesse), "promesse rompue reste enregistrable");
         var aide = DilemmesGrossesse.Proposer(e, profils, 3, "a", SujetDilemme.Aide); var economie = new BonusRevenusJeu(typeof(EconomieAideFictive));
         V(!DilemmesGrossesse.Choisir(e, profils, 3, aide.Id, ChoixDilemme.AideAccordee), "versement sans transaction interdit");
         EconomieAideFictive.money = 100; V(TransactionAide.Confirmer(e, profils, 3, aide, economie) == ResultatAide.Refuse && EconomieAideFictive.appels == 0, "solde insuffisant");

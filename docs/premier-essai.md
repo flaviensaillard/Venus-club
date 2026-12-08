@@ -47,7 +47,9 @@ Une première chaîne expérimentale est raccordée : après une fermeture de ca
 
 Le client est inventé par le mod ; aucune agression n'est détectée dans les interactions du jeu. Ollama peut proposer les éléments du récit et des répliques ; en cas d'échec, des secours sont disponibles. Le modèle peut inventer ou contredire des faits dans sa prose. Accepter de protéger le client demande une confirmation de **500 $** et modifie expérimentalement l'argent natif. En cas de résultat incertain, ne sauvegardez pas ; rechargez une copie cohérente. Les sauvegardes du jeu et du mod ne sont pas atomiques ; sauvegardez après un choix sur le slot chargé, pas seulement dans l'autosave.
 
-**Ne lancez pas encore la batterie de test** : les autres intrigues promises ne sont pas toutes construites. Les crochets, l'interface et l'économie de cette chaîne n'ont pas été validés dans le jeu.
+Les cinq dilemmes grossesse et post-naissance sont également raccordés à une scène au matin, avec un possible versement d'aide de 200 $ après confirmation et une collecte de lait stockée dans le mod. La pression ne force pas une affectation au travail. Le repos accordé tente d'empêcher l'affectation en cabine. Les deux effets économiques expérimentaux et les sauvegardes demandent une copie de la partie.
+
+**Ne lancez pas encore la batterie de test** : les autres propositions consignées ne sont pas toutes construites. Les crochets, l'interface et l'économie de cette chaîne n'ont pas été validés dans le jeu.
 
 ## Modèle et limites importantes
 

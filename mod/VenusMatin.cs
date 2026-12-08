@@ -20,6 +20,8 @@ namespace VenusMod
         // Les histoires sont inventées par le mod : elles ne décrivent pas l'interaction native.
         // Un seul dossier inachevé à la fois ; jamais de rattrapage des nuits non observées.
         public static string FermerSoiree(EtatPartie etat, IList<ProfilJeu> profils, int jour, Random aleatoire)
+        { return FermerSoiree(etat, profils, jour, aleatoire, true); }
+        public static string FermerSoiree(EtatPartie etat, IList<ProfilJeu> profils, int jour, Random aleatoire, bool autoriserNouveau)
         {
             if (etat == null || !etat.Actif || profils == null || aleatoire == null || jour < 0 || jour >= Int32.MaxValue - 1 ||
                 (etat.DernierJour >= 0 && jour < etat.DernierJour) || etat.DerniereSoireeIntrigueCode < 0 || etat.DerniereSoireeIntrigueCode > jour + 1) return null;
@@ -40,7 +42,7 @@ namespace VenusMod
                     if (f != null && String.Equals(f.Identifiant, p.Dossier, StringComparison.OrdinalIgnoreCase)) { nf++; fiche = f; }
                 if (np == 1 && nf == 1 && fiche.Eligible) candidates.Add(p);
             }
-            if (candidates.Count == 0) return null;
+            if (!autoriserNouveau || candidates.Count == 0) return null;
             // Première intrigue garantie une fois une fiche admissible disponible ; ensuite une chance sur quatre.
             bool premier = etat.DossiersIntrigues == null || etat.DossiersIntrigues.Count == 0;
             if (!premier && aleatoire.Next(4) != 0) return null;

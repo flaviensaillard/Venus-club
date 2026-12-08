@@ -1,0 +1,46 @@
+using System;
+using System.Collections.Generic;
+using VenusMod;
+public sealed class FausseAideUI : IDepenseAide
+{
+    public int Appels;
+    public bool DisponibleAide { get { return true; } }
+    public bool VerserAide() { Appels++; return true; }
+}
+public static class VenusDilemmesUITests
+{
+    static void V(bool ok, string m) { if (!ok) throw new Exception(m); }
+    public static void Main()
+    {
+        var p = new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true, DateDebutGrossesse = 1, NumeroGrossesse = 1 };
+        var e = new EtatPartie { Actif = true }; e.Personnages.Add(p);
+        var profils = new List<ProfilJeu> { new ProfilJeu { Dossier = "a", Age = 24, Source = new object() } };
+        var ui = new DilemmesUI(); var economie = new FausseAideUI(); ui.ConfigurerEconomie(economie); var panneau = new UnityEngine.GUIStyle();
+        var d = DilemmesGrossesse.PreparerMatin(e, profils, 2);
+        V(d != null && d.Sujet == SujetDilemme.Repos && DilemmesGrossesse.PreparerMatin(e, profils, 2) == null, "priorité et pas de doublon");
+        V(ui.Ouvrir(e, profils, 2, d), "scène repos"); UnityEngine.GUI.Clic = "Plus tard";
+        V(ui.Dessiner(e, profils, 2, true, panneau) && d.Phase == PhaseDilemme.Initial, "report sans choix");
+        V(ui.Ouvrir(e, profils, 2, d), "réouverture repos"); UnityEngine.GUI.Clic = "Faire pression";
+        V(ui.Dessiner(e, profils, 2, true, panneau) && d.PremierChoix == ChoixDilemme.PressionTravail && p.BienEtre == 45, "pression enregistrée");
+        d = DilemmesGrossesse.PreparerMatin(e, profils, 3);
+        V(d.Sujet == SujetDilemme.Aide && ui.Ouvrir(e, profils, 3, d), "aide suivante");
+        UnityEngine.GUI.Clic = "Proposer une aide"; V(!ui.Dessiner(e, profils, 3, true, panneau) && economie.Appels == 0, "pas de versement au premier clic");
+        UnityEngine.GUI.Clic = "Annuler"; V(!ui.Dessiner(e, profils, 3, true, panneau) && economie.Appels == 0, "annulation");
+        UnityEngine.GUI.Clic = "Proposer une aide"; ui.Dessiner(e, profils, 3, true, panneau);
+        UnityEngine.GUI.Clic = "Confirmer le versement"; V(ui.Dessiner(e, profils, 3, true, panneau) && economie.Appels == 1 && d.Phase == PhaseDilemme.Suite, "versement confirmé");
+        V(DilemmesGrossesse.PreparerMatin(e, profils, 4) == null && DilemmesGrossesse.Prochain(e, profils, 4) == d && ui.Ouvrir(e, profils, 4, d), "suite prioritaire");
+        UnityEngine.GUI.Clic = "Exiger une faveur"; V(ui.Dessiner(e, profils, 4, true, panneau) && d.ChoixFinal == ChoixDilemme.ExigerFaveur, "chantage retenu");
+        d = DilemmesGrossesse.PreparerMatin(e, profils, 5); V(d.Sujet == SujetDilemme.Promesse && ui.Ouvrir(e, profils, 5, d), "promesse");
+        UnityEngine.GUI.Clic = "Promettre"; V(ui.Dessiner(e, profils, 5, true, panneau), "promesse enregistrée");
+        V(ui.Ouvrir(e, profils, 6, d), "suite de promesse"); UnityEngine.GUI.Clic = "Revenir sur";
+        V(ui.Dessiner(e, profils, 6, true, panneau) && d.ChoixFinal == ChoixDilemme.RomprePromesse, "promesse rompue");
+        var choix = EtatPartie.PreferenceNaissance("a") == ChoixNaissance.Creche ? ChoixNaissance.Placement : ChoixNaissance.Creche;
+        V(e.EnregistrerNaissance(p, 11, choix, 1), "naissance pour l'essai");
+        d = DilemmesGrossesse.PreparerMatin(e, profils, 11); V(d.Sujet == SujetDilemme.Naissance && ui.Ouvrir(e, profils, 11, d), "préférence ignorée");
+        UnityEngine.GUI.Clic = "Écouter"; V(ui.Dessiner(e, profils, 11, true, panneau), "discussion sur la naissance");
+        d = DilemmesGrossesse.PreparerMatin(e, profils, 12); V(d.Sujet == SujetDilemme.Lait && ui.Ouvrir(e, profils, 12, d), "discussion sur le lait");
+        UnityEngine.GUI.Clic = "Faire pression"; V(ui.Dessiner(e, profils, 12, true, panneau) && p.LaitCollecte == 1, "lait dans le stock du mod");
+        V(!ui.Ouvrir(new EtatPartie { Actif = true }, profils, 12, d), "isolation de session");
+        Console.WriteLine("Tests simulés des scènes de dilemmes réussis.");
+    }
+}

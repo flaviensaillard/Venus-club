@@ -1,6 +1,6 @@
 # Idées de décisions plus sombres — à étudier
 
-Ces idées ont été proposées pendant la conception. La chaîne du client dangereux est partiellement implémentée ; les cinq premières idées et les autres pistes n'ont pas toutes de scénarios jouables dédiés. Leur faisabilité, les effets sur le jeu et les sauvegardes restent à examiner. Les personnages concernés sont des adultes. Le patron n'est jamais le père de l'enfant. Les filles gardent leurs personnalités et leur mémoire ; elles peuvent refuser, protester, négocier ou garder rancune.
+Ces idées ont été proposées pendant la conception. La chaîne du client dangereux et une première version des cinq premières idées sont raccordées expérimentalement ; les autres pistes n'ont pas toutes de scénarios jouables dédiés. Leur faisabilité, les effets sur le jeu et les sauvegardes restent à examiner. Les personnages concernés sont des adultes. Le patron n'est jamais le père de l'enfant. Les filles gardent leurs personnalités et leur mémoire ; elles peuvent refuser, protester, négocier ou garder rancune.
 
 ## Cinq idées retenues par le joueur
 

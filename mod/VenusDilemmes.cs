@@ -5,7 +5,7 @@ using System.Runtime.Serialization;
 namespace VenusMod
 {
     public enum SujetDilemme { Repos = 1, Aide = 2, Naissance = 3, Lait = 4, Promesse = 5 }
-    public enum ChoixDilemme { Repos = 1, PressionTravail = 2, RefuserAide = 3, AideAccordee = 4, AideSansCondition = 5, ExigerFaveur = 6, EcouterNaissance = 7, IgnorerNaissance = 8, RespecterLait = 9, ExigerLait = 10, PromettreRepos = 11, TenirPromesse = 12, RomprePromesse = 13 }
+    public enum ChoixDilemme { Repos = 1, PressionTravail = 2, RefuserAide = 3, AideAccordee = 4, AideSansCondition = 5, ExigerFaveur = 6, EcouterNaissance = 7, IgnorerNaissance = 8, RespecterLait = 9, ExigerLait = 10, PromettreRepos = 11, TenirPromesse = 12, RomprePromesse = 13, RefuserPromesse = 14 }
     public enum PhaseDilemme { Initial = 1, Suite = 2, Termine = 3 }
     [Serializable]
     public sealed class DilemmeGrossesse
@@ -67,6 +67,46 @@ namespace VenusMod
                 DebutGrossesse = p.DateDebutGrossesse, NumeroGrossesse = p.NumeroGrossesse, Accouchement = p.DernierAccouchement, JourProchain = jour, DernierChoixJour = -1 };
             e.Dilemmes.Add(d); return d;
         }
+        // Les dossiers périmés ne sont clos que si la fiche de la même personne est encore vérifiable.
+        public static bool AUneSuite(EtatPartie e, IList<ProfilJeu> profils, int jour)
+        {
+            if (e == null || e.Dilemmes == null) return false;
+            bool actif = false;
+            foreach (var d in e.Dilemmes)
+            {
+                if (d == null || d.Phase == PhaseDilemme.Termine) continue;
+                PersonnageEtat p; ProfilJeu profil;
+                if (!Contexte(e, profils, jour, d.Personne, out p, out profil)) { actif = true; continue; }
+                if (!MemeCycle(d, p) || !DialogueGrossesse.PeutDiscuter(profil, p, jour))
+                {
+                    d.Phase = PhaseDilemme.Termine;
+                    p.AjouterSouvenir(jour, "decision", "La période du sujet s'est achevée avant sa conclusion.");
+                }
+                else actif = true;
+            }
+            return actif;
+        }
+        public static DilemmeGrossesse Prochain(EtatPartie e, IList<ProfilJeu> profils, int jour)
+        {
+            if (e == null || e.Dilemmes == null) return null;
+            foreach (var d in e.Dilemmes) if (Disponible(e, profils, jour, d)) return d;
+            return null;
+        }
+        public static DilemmeGrossesse PreparerMatin(EtatPartie e, IList<ProfilJeu> profils, int jour)
+        {
+            if (e == null || !e.Actif || profils == null || jour < 0 || jour >= Int32.MaxValue - 1 || AUneSuite(e, profils, jour)) return null;
+            SujetDilemme[] ordre = { SujetDilemme.Repos, SujetDilemme.Aide, SujetDilemme.Promesse, SujetDilemme.Naissance, SujetDilemme.Lait };
+            foreach (var profil in profils)
+            {
+                if (profil == null) continue;
+                foreach (SujetDilemme sujet in ordre)
+                {
+                    var d = Proposer(e, profils, jour, profil.Dossier, sujet);
+                    if (d != null) return d;
+                }
+            }
+            return null;
+        }
         private static void BienEtre(PersonnageEtat p, int variation)
         {
             p.BienEtreMod = Math.Max(0, Math.Min(100, p.BienEtre + variation)); p.BienEtreInitialise = true;
@@ -103,9 +143,11 @@ namespace VenusMod
             }
             else if (d.Sujet == SujetDilemme.Promesse && d.Phase == PhaseDilemme.Initial && choix == ChoixDilemme.PromettreRepos)
             { souvenir = "Le patron a promis une journée de repos le lendemain."; suite = true; }
+            else if (d.Sujet == SujetDilemme.Promesse && d.Phase == PhaseDilemme.Initial && choix == ChoixDilemme.RefuserPromesse)
+            { souvenir = "Le patron a refusé de promettre du repos."; variation = -5; }
             else if (d.Sujet == SujetDilemme.Promesse && d.Phase == PhaseDilemme.Suite)
             {
-                if (choix == ChoixDilemme.TenirPromesse) { p.ReposVolontaireCode = jour + 1; p.ReposVolontaireNumero = p.NumeroGrossesse; p.ReposVolontaireDebut = p.DateDebutGrossesse; souvenir = "Le patron a tenu sa promesse de repos."; variation = 5; }
+                if (choix == ChoixDilemme.TenirPromesse && jour == d.JourProchain) { p.ReposVolontaireCode = jour + 1; p.ReposVolontaireNumero = p.NumeroGrossesse; p.ReposVolontaireDebut = p.DateDebutGrossesse; souvenir = "Le patron a tenu sa promesse de repos."; variation = 5; }
                 else if (choix == ChoixDilemme.RomprePromesse) { souvenir = "Le patron est revenu sur sa promesse de repos."; variation = -5; }
             }
             if (souvenir == null) return false;

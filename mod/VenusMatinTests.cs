@@ -32,6 +32,9 @@ public static class VenusMatinTests
         var premierIncident = prevention.IncidentsIntrigues[0];
         V(Intrigues.Choisir(prevention, profils, 3, prevenu, ChoixIntrigue.Ecouter, premierIncident.Temoin), "avertissement écouté");
         V(prevention.DossiersIntrigues[0].Etape == EtapeIntrigue.Terminee && !prevention.IncidentsIntrigues.Contains(premierIncident), "prévention empêche la première agression fictive");
+        var prioritaire = new EtatPartie { Actif = true }; prioritaire.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true, DateDebutGrossesse = 1, NumeroGrossesse = 1 });
+        V(DilemmesGrossesse.PreparerMatin(prioritaire, profils, 4) != null && DilemmesGrossesse.AUneSuite(prioritaire, profils, 4), "dilemme prioritaire préparé");
+        V(PreparationMatin.FermerSoiree(prioritaire, profils, 3, new Toujours(), false) == null && PreparationMatin.EstMatinApresSoiree(prioritaire, 4) && prioritaire.DossiersIntrigues == null, "fermeture observée sans seconde scène");
         var sans = new EtatPartie { Actif = true }; sans.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true });
         sans.DossiersIntrigues = new List<DossierIntrigue> { new DossierIntrigue { Etape = EtapeIntrigue.Terminee } };
         V(PreparationMatin.FermerSoiree(sans, profils, 1, new Jamais()) == null, "tirage sans événement après un premier dossier");

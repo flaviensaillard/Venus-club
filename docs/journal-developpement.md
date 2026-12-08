@@ -235,3 +235,7 @@ L'avertissement est désormais un incident de menaces distinct précédant la pr
 ### Fondations des cinq dilemmes grossesse
 
 Ajout d'un modèle persistant distinct par fille et par cycle pour repos, aide et chantage, préférence ignorée à la naissance, lait et promesse rompue. Une transaction fictive teste un débit de 200 $, et un repos volontaire est lié au jour et à la grossesse dans le pont existant. Aucun de ces dilemmes n'est créé par le jeu, affiché ni relié à Ollama ; aucune aide ne peut être versée par l'interface à ce stade. Tests simulés dont sauvegarde, double paiement et échec après mutation, compilation Unity avec stubs. Le chantier n'est pas terminé. Voir `docs/chantier-intrigues.md`.
+
+### Raccordement des dilemmes grossesse
+
+Les cinq dilemmes sont proposés dans la file après une fermeture de cabine, présentés au bureau après rapport, avec texte Ollama/secours, saisie libre et choix persistés. Versement d'aide à 200 $ après confirmation, et suspension en cas de résultat incertain. Tests de GUI simulée, suite de promesse, transaction fictive, priorité du matin, isolation, API et compilation avec stubs. Ni le jeu ni Ollama réel ne sont validés ; les autres propositions consignées ne sont pas toutes implémentées. Voir `docs/chantier-intrigues.md`.

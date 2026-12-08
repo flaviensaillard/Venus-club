@@ -19,6 +19,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private PontVentesSoiree ventes;
     private PontFermetureIntrigues fermetureIntrigues;
     private readonly VenusMod.IntriguesUI intriguesVue = new VenusMod.IntriguesUI();
+    private readonly VenusMod.DilemmesUI dilemmesVue = new VenusMod.DilemmesUI();
     private readonly VenusMod.OllamaDialogues iaIntrigues = new VenusMod.OllamaDialogues();
     private readonly object verrouProposition = new object();
     private int generationProposition;
@@ -46,6 +47,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         string dossierIA = Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "config", "VenusClubIA");
         vue.ConfigurerIA(dossierIA);
         intriguesVue.ConfigurerIA(dossierIA);
+        dilemmesVue.ConfigurerIA(dossierIA);
         iaIntrigues.Configurer(dossierIA);
         Type booleens = Type.GetType("StaticBooleans, Assembly-CSharp");
         if (booleens != null) rapportTermine = booleens.GetField("dayRecapOver", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
@@ -60,9 +62,10 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
             var pontAffection = new VenusMod.PontAffection(Type.GetType("GirlClass, Assembly-CSharp"), Type.GetType("GMGlobalNumericVariables, Assembly-CSharp"));
             vue.ConfigurerImpact(pontAffection, raison => { if (sauvegardes != null) sauvegardes.SuspendreSuivi(raison); Logger.LogWarning(raison); });
             intriguesVue.ConfigurerImpact(pontAffection, raison => { if (sauvegardes != null) sauvegardes.SuspendreSuivi(raison); Logger.LogWarning(raison); });
+            dilemmesVue.ConfigurerImpact(pontAffection, raison => { if (sauvegardes != null) sauvegardes.SuspendreSuivi(raison); Logger.LogWarning(raison); });
         }
         catch (Exception e) { Logger.LogWarning("Effet des réponses sur l'affection indisponible : " + e.Message); }
-        try { bonusRevenus = new VenusMod.BonusRevenusJeu(Type.GetType("GMClubData, Assembly-CSharp")); intriguesVue.ConfigurerEconomie(bonusRevenus); }
+        try { bonusRevenus = new VenusMod.BonusRevenusJeu(Type.GetType("GMClubData, Assembly-CSharp")); intriguesVue.ConfigurerEconomie(bonusRevenus); dilemmesVue.ConfigurerEconomie(bonusRevenus); }
         catch (Exception e) { Logger.LogWarning("Bonus de revenus indisponible : " + e.Message); }
         try { sauvegardes = new VenusMod.IntegrationSauvegardes(Path.Combine(Application.persistentDataPath, "VenusClubMod")); }
         catch (Exception e) { Logger.LogWarning("Persistance indisponible : " + e.Message); }
@@ -93,6 +96,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         vue.AnnulerAutorisations();
         vue.FermerDiscussion();
         intriguesVue.Fermer();
+        dilemmesVue.Fermer();
         if (evenements != null) evenements.EffacerEnAttente();
         if (ventes != null) ventes.Effacer();
     }
@@ -129,7 +133,15 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         if (lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain || !sauvegardes.Etat.Actif) return;
         int jour = lecture.Jour();
         if (!VerifierJour(jour)) return;
-        string id = VenusMod.PreparationMatin.FermerSoiree(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), jour, tirages);
+        var etat = sauvegardes.Etat;
+        if (jour >= Int32.MaxValue - 1 || etat.DerniereSoireeIntrigueCode == jour + 1) return;
+        var profils = lecture.AdultesConfirmes(confirms);
+        bool intrigueEnCours = false;
+        if (etat.DossiersIntrigues != null) foreach (var d in etat.DossiersIntrigues)
+            if (d != null && d.Etape != VenusMod.EtapeIntrigue.Terminee) { intrigueEnCours = true; break; }
+        if (!intrigueEnCours) VenusMod.DilemmesGrossesse.PreparerMatin(etat, profils, jour + 1);
+        bool dilemmeEnCours = VenusMod.DilemmesGrossesse.AUneSuite(etat, profils, jour + 1);
+        string id = VenusMod.PreparationMatin.FermerSoiree(etat, profils, jour, tirages, !dilemmeEnCours);
         if (id != null)
         {
             Logger.LogInfo("Un dossier fictif est préparé pour le matin. Sauvegardez la partie sur le slot chargé.");
@@ -342,6 +354,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         ouvert = false;
         vue.FermerDiscussion();
         intriguesVue.Fermer();
+        dilemmesVue.Fermer();
         vue.AnnulerAutorisations();
         if (events != null && eventActif) events.enabled = true;
         events = null; eventActif = false;
@@ -392,7 +405,13 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
                     try
                     {
                         int jour = lecture.Jour();
-                        var dossier = VerifierJour(jour) ? VenusMod.Intrigues.ProchainDossier(sauvegardes.Etat, jour) : null;
+                        var profils = lecture.AdultesConfirmes(confirms);
+                        var dilemme = VerifierJour(jour) ? VenusMod.DilemmesGrossesse.Prochain(sauvegardes.Etat, profils, jour) : null;
+                        var dossier = dilemme == null && VerifierJour(jour) ? VenusMod.Intrigues.ProchainDossier(sauvegardes.Etat, jour) : null;
+                        if (dilemme != null && GUI.Button(new Rect(139, 445, 212, 76), "Une fille souhaite\nvous parler", bouton))
+                        {
+                            if (dilemmesVue.Ouvrir(sauvegardes.Etat, profils, jour, dilemme)) Ouvrir();
+                        }
                         bool preparation;
                         lock (verrouProposition) preparation = (propositionEnCours || propositionDisponible) && object.ReferenceEquals(sessionProposition, sauvegardes.Etat) && dossier != null && dossier.Id == dossierProposition;
                         if (dossier != null && preparation)
@@ -401,7 +420,6 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
                         }
                         else if (dossier != null && GUI.Button(new Rect(139, 445, 212, 76), "Une fille souhaite\nvous parler", bouton))
                         {
-                            var profils = lecture.AdultesConfirmes(confirms);
                             if (intriguesVue.Ouvrir(sauvegardes.Etat, profils, jour, dossier)) Ouvrir();
                             else Logger.LogWarning("Intrigue en attente : les personnes nécessaires ne sont pas disponibles.");
                         }
@@ -414,7 +432,8 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
                     try
                     {
                         int jour = lecture.Jour();
-                        if (VerifierJour(jour) && VenusMod.Intrigues.ProchainDossier(sauvegardes.Etat, jour) != null)
+                        if (VerifierJour(jour) && (VenusMod.Intrigues.ProchainDossier(sauvegardes.Etat, jour) != null ||
+                            VenusMod.DilemmesGrossesse.Prochain(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), jour) != null))
                         {
                             GUI.Box(new Rect(139, 445, 300, 76), GUIContent.none, panneau);
                             GUI.Label(new Rect(154, 455, 270, 60), "Une fille souhaite vous parler. Retrouvez-la au bureau.", texte);
@@ -423,6 +442,16 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
                     catch (Exception e) { Logger.LogWarning("Notification d'intrigue indisponible : " + e.Message); }
                 }
                 if (GUI.Button(new Rect(139, 545, 212, 76), messagesNonLus > 0 ? "Suivi du club\n" + messagesNonLus + " message(s) !" : "Suivi du club\nAPERÇU", bouton)) Ouvrir();
+                return;
+            }
+            if (dilemmesVue.Ouverte)
+            {
+                try
+                {
+                    if (lecture == null || sauvegardes == null || sauvegardes.Etat == null || !sauvegardes.SuiviSain || !RapportTermine() ||
+                        !VerifierJour(lecture.Jour()) || !VenusMod.PreparationMatin.EstMatinApresSoiree(sauvegardes.Etat, lecture.Jour()) || dilemmesVue.Dessiner(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), lecture.Jour(), BureauOuvert(), panneau)) Fermer();
+                }
+                catch (Exception e) { Fermer(); Logger.LogWarning("Dilemme indisponible : " + e.Message); }
                 return;
             }
             if (intriguesVue.Ouverte)
