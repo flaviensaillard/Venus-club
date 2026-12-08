@@ -45,6 +45,17 @@ public static class VenusIntriguesTests
         V(Intrigues.Choisir(histoire, profils, 7, dossier, ChoixIntrigue.Diviser, null), "confrontation et choix de division");
         V(suivi.Etape == EtapeIntrigue.Terminee && Intrigues.LirePour(histoire, profils, 7, suivi.IncidentInitial, "c").DecisionConnue == DecisionPlainte.Etouffer && Intrigues.LirePour(histoire, profils, 7, suivi.IncidentSecond, "a") != null, "révélation et mémoire croisée");
         V(!Intrigues.Choisir(histoire, profils, 8, dossier, ChoixIntrigue.Ecouter, null), "dossier terminé non rejoué");
+        var propositionEtat = new EtatPartie { Actif = true }; propositionEtat.Personnages.Add(Fiche("a"));
+        string pId = Intrigues.OuvrirDossier(propositionEtat, profils, 3, "nom secours", "trait secours", "a", null, NaturePlainte.Menaces);
+        var invalide = new PropositionClient { Nom = "Nom\ncommande", Trait = "trait", Detail = "plainte fictive", Nature = 2 };
+        V(!Intrigues.AppliquerProposition(propositionEtat, 3, pId, invalide), "contrôle des données IA");
+        var valide = new PropositionClient { Nom = "Nom IA", Trait = "client manipulateur", Detail = "Il a dépassé ses limites.", Nature = 5 };
+        V(Intrigues.AppliquerProposition(propositionEtat, 3, pId, valide) && propositionEtat.ClientsIntrigues[0].Nom == "Nom IA" && propositionEtat.IncidentsIntrigues[0].Nature == NaturePlainte.LimitesIgnorees && propositionEtat.IncidentsIntrigues[0].DetailPlainte == "Il a dépassé ses limites.", "proposition structurée appliquée");
+        V(!Intrigues.AppliquerProposition(propositionEtat, 3, pId, valide), "pas de réécriture par une autre proposition");
+        string p2 = Intrigues.OuvrirDossier(propositionEtat, profils, 3, "autre", "trait", "a", null, NaturePlainte.Menaces);
+        propositionEtat.DossiersIntrigues[1].SceneDejaOuverte = true;
+        V(!Intrigues.AppliquerProposition(propositionEtat, 3, p2, valide), "pas de réécriture après ouverture");
+        V(!Intrigues.PropositionValide(new PropositionClient { Nom = "X", Trait = "trait", Detail = "plainte", Nature = 99 }) && Intrigues.DescriptionNature(NaturePlainte.Intimidation).Contains("travail"), "nature contrôlée et adaptée au club");
         var autreHistoire = new EtatPartie { Actif = true }; autreHistoire.Personnages.Add(Fiche("a"));
         string autreDossier = Intrigues.OuvrirDossier(autreHistoire, profils, 4, "Client", "trait", "a", null, NaturePlainte.Menaces);
         V(Intrigues.Choisir(autreHistoire, profils, 4, autreDossier, ChoixIntrigue.Soutenir, null) && Intrigues.ProchainDossier(autreHistoire, 5) == null, "soutien met fin à cette branche");

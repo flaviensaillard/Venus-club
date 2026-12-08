@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.Serialization;
 
 namespace VenusMod
 {
@@ -11,7 +12,7 @@ namespace VenusMod
         public string Nom;
         public string Trait;
     }
-    public enum NaturePlainte { RefusIgnore = 1, Menaces = 2, Agression = 3 }
+    public enum NaturePlainte { RefusIgnore = 1, Menaces = 2, Agression = 3, ViolencePhysique = 4, LimitesIgnorees = 5, Intimidation = 6 }
     public enum DecisionPlainte { Aucune = 0, Soutenir = 1, Ignorer = 2, Etouffer = 3 }
     [Serializable]
     public sealed class IncidentIntrigue
@@ -25,6 +26,7 @@ namespace VenusMod
         public DecisionPlainte Decision;
         // Texte d'ambiance, non autoritatif : les faits structurés restent la référence.
         public string Narration;
+        [OptionalField] public string DetailPlainte;
     }
     [Serializable]
     public sealed class SavoirIntrigue
@@ -35,7 +37,7 @@ namespace VenusMod
     }
     public sealed class ContexteIncident
     {
-        public string IncidentId, ClientNom, ClientTrait, Personne;
+        public string IncidentId, ClientNom, ClientTrait, Personne, DetailPlainte;
         public int Jour;
         public NaturePlainte Nature;
         public DecisionPlainte DecisionConnue;
@@ -50,6 +52,17 @@ namespace VenusMod
         public int JourProchain, DernierChoixJour;
         public EtapeIntrigue Etape;
         public ChoixIntrigue ChoixInitial, ChoixRetour, ChoixSecond, ChoixFinal;
+        [OptionalField] public bool SceneDejaOuverte;
+        [OptionalField] public bool PropositionIAAppliquee;
+    }
+
+    [DataContract]
+    public sealed class PropositionClient
+    {
+        [DataMember(Name="nom")] public string Nom;
+        [DataMember(Name="trait")] public string Trait;
+        [DataMember(Name="nature")] public int Nature;
+        [DataMember(Name="detail")] public string Detail;
     }
 
     public static class Intrigues
@@ -158,7 +171,7 @@ namespace VenusMod
                 { if (savoir != null) return null; savoir = s; }
             if (savoir == null) return null;
             return new ContexteIncident { IncidentId = i.Id, ClientNom = c.Nom, ClientTrait = c.Trait, Personne = i.Personne,
-                Jour = i.Jour, Nature = i.Nature, DecisionConnue = savoir.ConnaitDecision ? i.Decision : DecisionPlainte.Aucune };
+                Jour = i.Jour, Nature = i.Nature, DetailPlainte = i.DetailPlainte, DecisionConnue = savoir.ConnaitDecision ? i.Decision : DecisionPlainte.Aucune };
         }
         // Le moteur est séparé du cycle Unity : seul un appelant ayant vérifié la fin
         // d'une soirée peut créer un dossier. Aucune mutation du jeu natif ici.
@@ -188,6 +201,30 @@ namespace VenusMod
             foreach (DossierIntrigue d in etat.DossiersIntrigues)
                 if (d != null && d.JourProchain <= jour && d.Etape >= EtapeIntrigue.Plainte && d.Etape < EtapeIntrigue.Terminee && Dossier(etat, d.Id) == d) return d;
             return null;
+        }
+        private static bool TextePropositionValide(string texte, int max)
+        {
+            if (!TexteValide(texte, max) || texte.IndexOfAny(new[] { '\r', '\n', '<', '>', '{', '}' }) >= 0) return false;
+            foreach (char c in texte) if (Char.IsControl(c)) return false;
+            return true;
+        }
+        public static bool PropositionValide(PropositionClient p)
+        {
+            return p != null && TextePropositionValide(p.Nom, 80) && TextePropositionValide(p.Trait, 160) && TextePropositionValide(p.Detail, 300) &&
+                Enum.IsDefined(typeof(NaturePlainte), p.Nature) && p.Nature != 0;
+        }
+        // Une proposition tardive ne peut pas réécrire une histoire déjà présentée.
+        public static bool AppliquerProposition(EtatPartie etat, int jour, string dossierId, PropositionClient proposition)
+        {
+            if (!EtatValide(etat, jour) || !PropositionValide(proposition)) return false;
+            DossierIntrigue d = Dossier(etat, dossierId);
+            if (d == null || d.Etape != EtapeIntrigue.Plainte || d.SceneDejaOuverte || d.PropositionIAAppliquee || d.ChoixInitial != 0) return false;
+            IncidentIntrigue incident = Incident(etat, d.IncidentInitial);
+            if (incident == null || incident.Decision != DecisionPlainte.Aucune || !String.IsNullOrEmpty(incident.Narration)) return false;
+            ClientIntrigue client = Client(etat, incident.ClientId);
+            if (client == null) return false;
+            client.Nom = proposition.Nom.Trim(); client.Trait = proposition.Trait.Trim(); incident.Nature = (NaturePlainte)proposition.Nature; incident.DetailPlainte = proposition.Detail.Trim();
+            d.PropositionIAAppliquee = true; return true;
         }
         private static int NombreSavoirs(EtatPartie etat, string incident, string personne)
         {
@@ -255,6 +292,19 @@ namespace VenusMod
             else return false;
             d.DernierChoixJour = jour; d.JourProchain = jour + 1; return true;
         }
+        public static string DescriptionNature(NaturePlainte nature)
+        {
+            switch (nature)
+            {
+                case NaturePlainte.RefusIgnore: return "La personne concernée dit que le client a ignoré son refus au club.";
+                case NaturePlainte.Menaces: return "La personne concernée rapporte des menaces après avoir refusé une demande du client au club.";
+                case NaturePlainte.Agression: return "La personne concernée accuse ce client d'une agression au club.";
+                case NaturePlainte.ViolencePhysique: return "La personne concernée accuse ce client de l'avoir frappée après un désaccord au club.";
+                case NaturePlainte.LimitesIgnorees: return "La personne concernée rapporte que le client a dépassé les limites convenues pour la prestation.";
+                case NaturePlainte.Intimidation: return "La personne concernée dit que le client a menacé de lui faire perdre son travail si elle parlait.";
+                default: return null;
+            }
+        }
         // Texte de secours construit à partir des seules données structurées, sans action automatique.
         public static string TexteSecours(ContexteIncident contexte, string locutrice)
         {
@@ -266,6 +316,12 @@ namespace VenusMod
                 return concerne ? "Patron, " + contexte.ClientNom + " m'a menacée au club. Je veux que tu m'écoutes." : "Patron, je veux te parler des menaces signalées au sujet de " + contexte.ClientNom + ".";
             if (contexte.Nature == NaturePlainte.Agression)
                 return concerne ? "Patron, j'accuse " + contexte.ClientNom + " de m'avoir agressée au club. Je veux que tu m'écoutes." : "Patron, il faut parler de l'accusation contre " + contexte.ClientNom + ".";
+            if (contexte.Nature == NaturePlainte.ViolencePhysique)
+                return concerne ? "Patron, " + contexte.ClientNom + " m'a frappée après qu'on s'est disputés. Je veux que tu m'écoutes." : "Patron, il faut parler des coups signalés à propos de " + contexte.ClientNom + ".";
+            if (contexte.Nature == NaturePlainte.LimitesIgnorees)
+                return concerne ? "Patron, " + contexte.ClientNom + " a dépassé les limites qu'on avait convenues. Ce n'est pas acceptable." : "Patron, il faut parler des limites que " + contexte.ClientNom + " aurait dépassées.";
+            if (contexte.Nature == NaturePlainte.Intimidation)
+                return concerne ? "Patron, " + contexte.ClientNom + " m'a dit que je perdrais mon boulot si je parlais. Tu vas le laisser faire ?" : "Patron, il faut parler des menaces sur l'emploi liées à " + contexte.ClientNom + ".";
             return null;
         }
         public static bool EnregistrerNarration(EtatPartie etat, int jour, string incidentId, string narration)

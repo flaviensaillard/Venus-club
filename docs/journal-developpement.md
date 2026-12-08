@@ -219,3 +219,7 @@ Ajout d'une vue autonome de bureau et de tests avec GUI simulée : choix, report
 ### Raccordement expérimental au matin
 
 Le plugin instancie le pont de fermeture et propose la scène au bureau après `dayRecapOver`. Saisie libre et choix sont mémorisés pour la fille concernée ; classement Ollama strict et choix bornés peuvent influer sur l'affection native, une seule fois par jour et par fille. Tests GUI/Harmony/API simulés et compilation avec stubs ; pas de validation jeu. Les clients et faits restent tirés de listes, paiement et ramifications manquent : le chantier n'est pas terminé. Voir `docs/chantier-intrigues.md`.
+
+### Proposition fictive par Ollama
+
+Ajout d'une proposition JSON limitée à un nom, un trait, une catégorie contrôlée parmi six et un détail de plainte. La proposition ne contient aucune donnée de partie, n'est appliquée que sur le fil Unity et est rejetée après ouverture de la scène ou changement de session. Secours par listes en cas d'échec. Première intrigue garantie une fois une fiche admissible disponible, suivantes à une chance sur quatre. Tests d'API locale simulée et hors ligne, validation, anti-réécriture, suites simulées et compilation avec stubs ; cohérence sémantique de la prose générée non garantie. Le chantier demeure inachevé.

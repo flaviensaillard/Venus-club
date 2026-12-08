@@ -33,6 +33,13 @@ public static class VenusOllamaIntriguesTests
         ia.GenererIncidentAvecEvaluation(e, profils, a, fa, 2, incident, "Je te soutiens.", (texte, eval) => { reponseLibre = texte; evaluation = eval; fini.Set(); });
         V(fini.WaitOne(20000), "délai de la saisie libre");
         V(args.Length > 0 && args[0] == "offline" ? reponseLibre == null && evaluation == 0 : reponseLibre == "Réponse simulée." && evaluation == 1, "classement séparé et secours neutre");
+        PropositionClient proposition = null; var clientFini = new ManualResetEvent(false);
+        ia.ProposerClient(p => { proposition = p; clientFini.Set(); });
+        V(clientFini.WaitOne(20000), "délai de génération du client");
+        V(args.Length > 0 && args[0] == "offline" ? proposition == null : proposition != null && proposition.Nom == "Jean Test" && proposition.Nature == 5, "proposition validée ou secours hors ligne");
+        PropositionClient invalide = proposition; var secondFini = new ManualResetEvent(false);
+        ia.ProposerClient(p => { invalide = p; secondFini.Set(); });
+        V(secondFini.WaitOne(20000) && invalide == null, "proposition invalide rejetée");
         int appels = 0; string nonAutorise = "attente";
         ia.GenererIncident(e, profils, c, fc, 2, incident, t => { appels++; nonAutorise = t; });
         V(appels == 1 && nonAutorise == null, "personnage non informé n'obtient pas de contexte");

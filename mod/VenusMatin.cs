@@ -33,7 +33,10 @@ namespace VenusMod
                     if (f != null && String.Equals(f.Identifiant, p.Dossier, StringComparison.OrdinalIgnoreCase)) { nf++; fiche = f; }
                 if (np == 1 && nf == 1 && fiche.Eligible) candidates.Add(p);
             }
-            if (candidates.Count == 0 || aleatoire.Next(4) != 0) return null;
+            if (candidates.Count == 0) return null;
+            // Première intrigue garantie une fois une fiche admissible disponible ; ensuite une chance sur quatre.
+            bool premier = etat.DossiersIntrigues == null || etat.DossiersIntrigues.Count == 0;
+            if (!premier && aleatoire.Next(4) != 0) return null;
             ProfilJeu victime = candidates[aleatoire.Next(candidates.Count)];
             string temoin = null;
             if (candidates.Count > 1)
@@ -41,7 +44,7 @@ namespace VenusMod
                 var autres = candidates.FindAll(p => !String.Equals(p.Dossier, victime.Dossier, StringComparison.OrdinalIgnoreCase));
                 temoin = autres[aleatoire.Next(autres.Count)].Dossier;
             }
-            return Intrigues.OuvrirDossier(etat, profils, jour + 1, Noms[aleatoire.Next(Noms.Length)], Traits[aleatoire.Next(Traits.Length)], victime.Dossier, temoin, (NaturePlainte)(1 + aleatoire.Next(3)));
+            return Intrigues.OuvrirDossier(etat, profils, jour + 1, Noms[aleatoire.Next(Noms.Length)], Traits[aleatoire.Next(Traits.Length)], victime.Dossier, temoin, (NaturePlainte)(1 + aleatoire.Next(6)));
         }
     }
 }

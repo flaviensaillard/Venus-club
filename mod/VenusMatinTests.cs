@@ -18,9 +18,12 @@ public static class VenusMatinTests
         V(PreparationMatin.FermerSoiree(etat, profils, 3, new Toujours()) == null && etat.DossiersIntrigues.Count == 1, "fermeture doublée ignorée");
         V(PreparationMatin.FermerSoiree(etat, profils, 4, new Toujours()) == null && etat.DossiersIntrigues.Count == 1, "aucun autre dossier tant qu'un dossier reste ouvert");
         V(Intrigues.ProchainDossier(etat, 3) == null && Intrigues.ProchainDossier(etat, 4) != null, "pas de présentation avant le lendemain");
+        var premier = new EtatPartie { Actif = true }; premier.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true });
+        V(PreparationMatin.FermerSoiree(premier, profils, 1, new Jamais()) != null, "première intrigue garantie avec fiche admissible");
         var sans = new EtatPartie { Actif = true }; sans.Personnages.Add(new PersonnageEtat { Identifiant = "a", Age = 24, MajoriteConfirmee = true });
-        V(PreparationMatin.FermerSoiree(sans, profils, 1, new Jamais()) == null, "tirage sans événement");
-        V(PreparationMatin.FermerSoiree(sans, profils, 1, new Toujours()) == null && sans.DossiersIntrigues == null, "pas de nouveau tirage le même soir");
+        sans.DossiersIntrigues = new List<DossierIntrigue> { new DossierIntrigue { Etape = EtapeIntrigue.Terminee } };
+        V(PreparationMatin.FermerSoiree(sans, profils, 1, new Jamais()) == null, "tirage sans événement après un premier dossier");
+        V(PreparationMatin.FermerSoiree(sans, profils, 1, new Toujours()) == null && sans.DossiersIntrigues.Count == 1, "pas de nouveau tirage le même soir");
         sans.Actif = false;
         V(PreparationMatin.FermerSoiree(sans, profils, 2, new Toujours()) == null && sans.DerniereSoireeIntrigueCode == 2, "suivi désactivé");
         sans.Actif = true; profils[0].Age = 17;

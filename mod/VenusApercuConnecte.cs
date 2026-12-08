@@ -19,6 +19,13 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private PontVentesSoiree ventes;
     private PontFermetureIntrigues fermetureIntrigues;
     private readonly VenusMod.IntriguesUI intriguesVue = new VenusMod.IntriguesUI();
+    private readonly VenusMod.OllamaDialogues iaIntrigues = new VenusMod.OllamaDialogues();
+    private readonly object verrouProposition = new object();
+    private int generationProposition;
+    private bool propositionDisponible, propositionEnCours;
+    private VenusMod.PropositionClient propositionRecue;
+    private VenusMod.EtatPartie sessionProposition;
+    private string dossierProposition;
     private System.Reflection.FieldInfo rapportTermine;
     private readonly System.Random tirages = new System.Random();
     private readonly VenusMod.ProfilUI vue = new VenusMod.ProfilUI();
@@ -39,6 +46,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         string dossierIA = Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "config", "VenusClubIA");
         vue.ConfigurerIA(dossierIA);
         intriguesVue.ConfigurerIA(dossierIA);
+        iaIntrigues.Configurer(dossierIA);
         Type booleens = Type.GetType("StaticBooleans, Assembly-CSharp");
         if (booleens != null) rapportTermine = booleens.GetField("dayRecapOver", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
         if (rapportTermine != null && rapportTermine.FieldType != typeof(bool)) rapportTermine = null;
@@ -66,7 +74,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         catch (Exception e) { Logger.LogWarning("Ventes automatiques indisponibles : " + e.Message); }
         try { fermetureIntrigues = new PontFermetureIntrigues(PreparerIntrigueMatin, message => Logger.LogWarning(message)); }
         catch (Exception e) { Logger.LogWarning("Fermeture des intrigues indisponible : " + e.Message); }
-        if (sauvegardes != null) sauvegardes.SessionChangee = EffacerInteractions;
+        if (sauvegardes != null) sauvegardes.SessionChangee = delegate { AnnulerProposition(); EffacerInteractions(); };
         SceneManager.sceneLoaded += SceneChargee;
         string repertoire = Path.Combine(Path.GetDirectoryName(Application.dataPath), "BepInEx", "plugins", "VenusClubAssets");
         cabinet = ChargerImage(Path.Combine(repertoire, "cabinet-medical.jpg"));
@@ -122,8 +130,46 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
         int jour = lecture.Jour();
         if (!VerifierJour(jour)) return;
         string id = VenusMod.PreparationMatin.FermerSoiree(sauvegardes.Etat, lecture.AdultesConfirmes(confirms), jour, tirages);
-        if (id != null) Logger.LogInfo("Un dossier fictif est préparé pour le matin. Sauvegardez la partie sur le slot chargé.");
+        if (id != null)
+        {
+            Logger.LogInfo("Un dossier fictif est préparé pour le matin. Sauvegardez la partie sur le slot chargé.");
+            LancerProposition(sauvegardes.Etat, id);
+        }
     }
+    private void AnnulerProposition()
+    {
+        lock (verrouProposition) { generationProposition++; propositionDisponible = false; propositionEnCours = false; propositionRecue = null; sessionProposition = null; dossierProposition = null; }
+    }
+    private void LancerProposition(VenusMod.EtatPartie etat, string dossier)
+    {
+        int generation;
+        lock (verrouProposition)
+        {
+            generation = ++generationProposition; propositionDisponible = false; propositionEnCours = true; propositionRecue = null;
+            sessionProposition = etat; dossierProposition = dossier;
+        }
+        iaIntrigues.ProposerClient(proposition => {
+            lock (verrouProposition)
+                if (generation == generationProposition) { propositionRecue = proposition; propositionDisponible = true; propositionEnCours = false; }
+        });
+    }
+    // Seul le fil Unity applique la proposition, jamais le rappel réseau.
+    private void ConsommerProposition()
+    {
+        VenusMod.PropositionClient proposition; VenusMod.EtatPartie etat; string dossier;
+        lock (verrouProposition)
+        {
+            if (!propositionDisponible) return;
+            proposition = propositionRecue; etat = sessionProposition; dossier = dossierProposition;
+            propositionDisponible = false; propositionRecue = null; sessionProposition = null; dossierProposition = null;
+        }
+        if (proposition == null || sauvegardes == null || lecture == null || !sauvegardes.SuiviSain ||
+            !object.ReferenceEquals(sauvegardes.Etat, etat)) return;
+        int jour = lecture.Jour();
+        if (VerifierJour(jour) && VenusMod.Intrigues.AppliquerProposition(etat, jour, dossier, proposition))
+            Logger.LogInfo("Client fictif et nature de plainte proposés par Ollama ; aucune action de jeu exécutée.");
+    }
+
     private bool RapportTermine()
     {
         try { return rapportTermine != null && (bool)rapportTermine.GetValue(null); }
@@ -210,6 +256,8 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
 
     private void Update()
     {
+        try { ConsommerProposition(); }
+        catch (Exception e) { Logger.LogWarning("Proposition d'intrigue ignorée : " + e.Message); }
         if (Time.unscaledTime < prochainTest) return;
         prochainTest = Time.unscaledTime + 1f;
         Type bureauType = Type.GetType("OfficeBehavior, Assembly-CSharp");
@@ -345,7 +393,13 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
                     {
                         int jour = lecture.Jour();
                         var dossier = VerifierJour(jour) ? VenusMod.Intrigues.ProchainDossier(sauvegardes.Etat, jour) : null;
-                        if (dossier != null && GUI.Button(new Rect(139, 445, 212, 76), "Une fille souhaite\nvous parler", bouton))
+                        bool preparation;
+                        lock (verrouProposition) preparation = (propositionEnCours || propositionDisponible) && object.ReferenceEquals(sessionProposition, sauvegardes.Etat) && dossier != null && dossier.Id == dossierProposition;
+                        if (dossier != null && preparation)
+                        {
+                            if (GUI.Button(new Rect(139, 445, 212, 76), "Préparation…\nUtiliser le secours", bouton)) AnnulerProposition();
+                        }
+                        else if (dossier != null && GUI.Button(new Rect(139, 445, 212, 76), "Une fille souhaite\nvous parler", bouton))
                         {
                             var profils = lecture.AdultesConfirmes(confirms);
                             if (intriguesVue.Ouvrir(sauvegardes.Etat, profils, jour, dossier)) Ouvrir();
@@ -445,6 +499,7 @@ public sealed class VenusApercuConnecte : BaseUnityPlugin
     private void OnDestroy()
     {
         Fermer();
+        AnnulerProposition();
         SceneManager.sceneLoaded -= SceneChargee;
         if (evenements != null) evenements.Dispose();
         if (pontRepos != null) pontRepos.Dispose();

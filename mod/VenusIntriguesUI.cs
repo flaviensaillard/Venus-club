@@ -69,7 +69,7 @@ namespace VenusMod
             if (parle == null) return false;
             ProfilJeu profil = Profil(profils, parle.Personne); PersonnageEtat fiche = Fiche(etat, parle.Personne);
             if (profil == null || fiche == null || Intrigues.LirePour(etat, profils, jour, parle.Id, parle.Personne) == null) return false;
-            Fermer(); session = etat; dossierId = d.Id;
+            Fermer(); session = etat; dossierId = d.Id; d.SceneDejaOuverte = true;
             if (d.Etape == EtapeIntrigue.Plainte || d.Etape == EtapeIntrigue.SecondePlainte)
             {
                 Lancer(etat, profils, profil, fiche, jour, parle.Id, null);
