@@ -33,8 +33,9 @@ if VENUS_TEST_MCS_FAIL=1 bash "$SRC/installer-apercu.sh" >/dev/null 2>&1; then e
 bash "$SRC/installer-apercu.sh" >/dev/null
 [ "$(cat "$PLUGINS/VenusClubApercu.dll")" = 'nouvelle dll' ] || exit 1
 [ "$(cat "$IA/consignes.txt")" = 'consignes personnelles' ] || exit 1
-[ -f "$IA/personnalites.txt" ] && [ -f "$IA/consignes-intrigues.txt" ] && [ -f "$PLUGINS/VenusClubAssets/creche.jpg" ] || exit 1
+[ -f "$IA/personnalites.txt" ] && [ -f "$IA/cadre-intrigues.txt" ] && [ -f "$IA/consignes-intrigues.txt" ] && [ -f "$PLUGINS/VenusClubAssets/creche.jpg" ] || exit 1
 printf 'mes intrigues' > "$IA/consignes-intrigues.txt"
+printf 'mon cadre' > "$IA/cadre-intrigues.txt"
 for logo in bebe-fille.png bebe-garcon.png bebes-jumeaux.png femme-enceinte.png tire-lait.png; do
   cmp "$SRC/../assets-mod/logos/$logo" "$PLUGINS/VenusClubAssets/logos/$logo" || exit 1
 done
@@ -50,7 +51,7 @@ PRECEDENT="$(find "$HOME" -maxdepth 1 -type d -name 'venus-apercu-avant-*' -prin
 # Un lien cible ne doit pas entraîner d'écriture dans le fichier pointé.
 printf 'externe intact' > "$T/externe"; rm "$PLUGINS/VenusClubApercu.dll"; ln -s "$T/externe" "$PLUGINS/VenusClubApercu.dll"
 bash "$SRC/installer-apercu.sh" >/dev/null
-[ "$(cat "$T/externe")" = 'externe intact' ] && [ ! -L "$PLUGINS/VenusClubApercu.dll" ] && [ "$(cat "$IA/consignes-intrigues.txt")" = 'mes intrigues' ] || exit 1
+[ "$(cat "$T/externe")" = 'externe intact' ] && [ ! -L "$PLUGINS/VenusClubApercu.dll" ] && [ "$(cat "$IA/consignes-intrigues.txt")" = 'mes intrigues' ] && [ "$(cat "$IA/cadre-intrigues.txt")" = 'mon cadre' ] || exit 1
 SAVE="$T/sauvegardes"; mkdir -p "$SAVE/VenusClubMod"; export VENUS_SAVE_DIR="$SAVE"
 printf 'partie originale' > "$SAVE/save.sav_1"; printf 'état séparé' > "$SAVE/VenusClubMod/slot.json"
 if VENUS_TEST_PGREP=0 bash "$SRC/sauvegarder-avant-essai.sh" >/dev/null 2>&1; then echo "Copie autorisée pendant que le jeu tourne" >&2; exit 1; fi

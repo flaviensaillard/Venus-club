@@ -12,6 +12,12 @@ public static class VenusDialoguesTests
         V(OllamaDialogues.ChoisirModele(installes, "choisi:latest") == "choisi:latest", "modèle explicitement choisi");
         V(OllamaDialogues.ChoisirModele(installes, "absent:latest") == null, "aucun remplacement silencieux du modèle choisi");
         V(OllamaDialogues.LireNomModele("# Commentaire\n\nchoisi:latest\n") == "choisi:latest", "lecture du modèle préféré");
+        var contexte = new ContexteIncident { ClientNom = "Marc", ClientTrait = "inconnu", Jour = 3, DetailPlainte = null };
+        string scene = OllamaDialogues.ConstruireSceneIntrigue("Kimmy", "personne concernée", "franche", contexte, "Elle rapporte des menaces.", "Aucune décision connue.", null, "Un propos ancien.", "Que s'est-il passé ?");
+        V(scene.Contains("aucun détail supplémentaire connu") && scene.Contains("Que s'est-il passé ?") && scene.Contains("FIN DES FAITS") && scene.Contains("personne concernée"), "fiche intrigue distingue faits, inconnues et question");
+        contexte.DetailPlainte = "Il a insisté après son refus.";
+        scene = OllamaDialogues.ConstruireSceneIntrigue("Kimmy", "témoin informée", null, contexte, "Une plainte.", "Aucune décision connue.", null, "", null);
+        V(scene.Contains("Il a insisté après son refus.") && scene.Contains("témoin informée") && scene.Contains("Début de la discussion."), "fiche inclut détail stable et rôle témoin");
         foreach (var s in ScenariosGrossesse.Tous) V(!String.IsNullOrEmpty(s.Titre) && !String.IsNullOrEmpty(s.Consigne) && !String.IsNullOrEmpty(s.Texte), "scénario complet");
         var p = new ProfilJeu { Nom = "NEPASENVOYER", Dossier = "f", Age = 24, Energie = 20, Affection = 40, Ouverture = 30, BratFactor = 2 };
         var e = new PersonnageEtat { Identifiant = "f", Age = 24, MajoriteConfirmee = true };
