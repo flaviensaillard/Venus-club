@@ -113,7 +113,7 @@ namespace VenusMod
         {
             int demande; lock (verrou) { demande = ++generation; texteGenere = null; attente = true; echecGeneration = false; reponseAEnregistrer = false; evaluationEnAttente = 0; }
             object source = profil.Source;
-            try { ollama.GenererIncidentAvecEvaluation(etat, profils, profil, fiche, jour, incidentId, message, Intrigues.ContexteScene(etat, profils, jour, dossier, profil.Dossier), (reponse, evaluation) => {
+            try { ollama.GenererIncidentAvecEvaluation(etat, profils, profil, fiche, jour, incidentId, message, Intrigues.ContexteScene(etat, profils, jour, dossier, profil.Dossier), dossier.Id, (reponse, evaluation) => {
                 lock (verrou) { if (generation == demande) { texteGenere = reponse; attente = false; echecGeneration = String.IsNullOrWhiteSpace(reponse); reponseAEnregistrer = !echecGeneration; evaluationEnAttente = evaluation; sourceEvaluation = source; jourEvaluation = jour; incidentEvaluation = incidentId; } }
             }); }
             catch { lock (verrou) { if (generation == demande) { attente = false; echecGeneration = true; } } }
@@ -164,7 +164,7 @@ namespace VenusMod
                 if (reponseAEnregistrer) { reponseMemorisee = texteGenere; reponseAEnregistrer = false; }
                 evaluation = evaluationEnAttente; evaluationEnAttente = 0; jourLu = jourEvaluation; sourceLu = sourceEvaluation; incidentLu = incidentEvaluation;
             }
-            if (!String.IsNullOrWhiteSpace(reponseMemorisee)) fiche.AjouterSouvenir(jour, "fille", reponseMemorisee);
+            if (!String.IsNullOrWhiteSpace(reponseMemorisee)) fiche.AjouterSouvenirScene(jour, "fille", reponseMemorisee, d.Id);
             if (affection != null && jourLu == jour && object.ReferenceEquals(sourceLu, profil.Source) && incidentLu == parle.Id && evaluation != 0)
             {
                 ResultatAffection resultat = affection.AppliquerIntrigue(etat, profils, profil, fiche, jour, parle.Id, evaluation);
@@ -214,7 +214,7 @@ namespace VenusMod
                     {
                         var resultat = TransactionAlliee.Confirmer(etat, profils, jour, d, locutrice, economieAide);
                         if (resultat == ResultatAide.Incertain) { if (suspendre != null) suspendre("aide de l’alliée non confirmée."); Fermer(); return true; }
-                        if (resultat == ResultatAide.Effectue) { fiche.AjouterSouvenir(jour, "decision", "Le patron a versé l’aide promise de 200 $."); Fermer(); return true; }
+                        if (resultat == ResultatAide.Effectue) { fiche.AjouterSouvenirScene(jour, "decision", "Le patron a versé l’aide promise de 200 $.", d.Id); Fermer(); return true; }
                         confirmationAlliee = false; messageProtection = "Versement refusé : vérifiez le solde et l’économie.";
                     }
                 }
@@ -239,7 +239,7 @@ namespace VenusMod
                         }
                         if (resultat == ResultatProtection.Effectue)
                         {
-                            fiche.AjouterSouvenir(jour, "decision", "Le patron a accepté " + TransactionProtection.Montant + " $ pour protéger le client.");
+                            fiche.AjouterSouvenirScene(jour, "decision", "Le patron a accepté " + TransactionProtection.Montant + " $ pour protéger le client.", d.Id);
                             if (affection != null && affection.AppliquerIntrigue(etat, profils, profil, fiche, jour, parle.Id, -1) == ResultatAffection.Incertain && suspendre != null)
                                 suspendre("affection d'intrigue non confirmée.");
                             Fermer(); return true;
@@ -264,7 +264,7 @@ namespace VenusMod
                     string message = messageJoueur.Trim(); messageJoueur = "";
                     // Préparer le contexte avant l'ajout : le message actuel n'est envoyé qu'une fois.
                     Lancer(etat, profils, profil, fiche, jour, parle.Id, message, d);
-                    fiche.AjouterSouvenir(jour, "joueur", message);
+                    fiche.AjouterSouvenirScene(jour, "joueur", message, d.Id);
                 }
             }
             finally { GUI.enabled = ancienActif; }
@@ -305,7 +305,7 @@ namespace VenusMod
                     if (d.Etape == EtapeIntrigue.Alliee && choix[i] == ChoixIntrigue.Ecouter) { confirmationAlliee = true; return false; }
                     if (choix[i] == ChoixIntrigue.ProtegerContrePaiement) { confirmationProtection = true; messageProtection = null; return false; }
                     if (!Intrigues.Choisir(etat, profils, jour, d.Id, choix[i], locutrice)) return false;
-                    fiche.AjouterSouvenir(jour, "decision", libelles[i].Replace("\n", " "));
+                    fiche.AjouterSouvenirScene(jour, "decision", libelles[i].Replace("\n", " "), d.Id);
                     int impact = (choix[i] == ChoixIntrigue.Soutenir || choix[i] == ChoixIntrigue.InterdireRetour || choix[i] == ChoixIntrigue.Ecouter) ? 1 : -1;
                     if (affection != null && affection.AppliquerIntrigue(etat, profils, profil, fiche, jour, parle.Id, impact) == ResultatAffection.Incertain)
                     { if (suspendre != null) suspendre("affection d'intrigue non confirmée."); }

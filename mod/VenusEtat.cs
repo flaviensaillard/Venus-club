@@ -22,6 +22,8 @@ namespace VenusMod
         public int Jour;
         public string Role;
         public string Texte;
+        // Null pour les anciennes mémoires : elles ne sont pas attribuées à une scène au hasard.
+        [OptionalField] public string SceneId;
     }
 
     [Serializable]
@@ -72,13 +74,14 @@ namespace VenusMod
         [OptionalField] public int TransfertsEnfants;
         // 0 : tempérament stable proposé ; 1 à 3 : choix du joueur.
         [OptionalField] public List<SouvenirDialogue> SouvenirsDialogues;
-        public void AjouterSouvenir(int jour, string role, string texte)
+        public void AjouterSouvenir(int jour, string role, string texte) { AjouterSouvenirScene(jour, role, texte, null); }
+        public void AjouterSouvenirScene(int jour, string role, string texte, string sceneId)
         {
-            if (!Eligible || jour < 0 || (role != "joueur" && role != "fille" && role != "decision") || String.IsNullOrWhiteSpace(texte)) return;
+            if (!Eligible || jour < 0 || (role != "joueur" && role != "fille" && role != "decision") || String.IsNullOrWhiteSpace(texte) || (sceneId != null && (String.IsNullOrWhiteSpace(sceneId) || sceneId.Length > 120))) return;
             if (SouvenirsDialogues == null) SouvenirsDialogues = new List<SouvenirDialogue>();
             string contenu = texte.Trim();
             if (contenu.Length > 500) contenu = contenu.Substring(0, 500);
-            SouvenirsDialogues.Add(new SouvenirDialogue { Jour = jour, Role = role, Texte = contenu });
+            SouvenirsDialogues.Add(new SouvenirDialogue { Jour = jour, Role = role, Texte = contenu, SceneId = sceneId });
         }
         [OptionalField] public int TemperamentModCode;
         public TemperamentMod Temperament

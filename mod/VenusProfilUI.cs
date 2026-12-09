@@ -33,13 +33,14 @@ namespace VenusMod
 
         private string texteJoueur = "";
         public void ConfigurerIA(string dossier) { ollama.Configurer(dossier); }
+        private static string SceneGrossesse(PersonnageEtat p) { return "grossesse:" + p.NumeroGrossesse + ":" + p.DateDebutGrossesse + ":" + p.DernierAccouchement; }
         private void LancerDialogue(ProfilJeu profil, PersonnageEtat personne, int jour, string texte)
         {
             int demande;
             lock (verrouDialogue) { demande = ++generationDiscussion; texteOllama = null; attenteOllama = true; reponseAEnregistrer = false; evaluationEnAttente = 0; }
             messageImpact = null;
             object source = profil.Source;
-            ollama.GenererAvecEvaluation(ScenariosGrossesse.Tous[scenarioDiscussion], profil, personne, jour, texte, delegate(string reponse, int evaluation) {
+            ollama.GenererAvecEvaluation(ScenariosGrossesse.Tous[scenarioDiscussion], profil, personne, jour, texte, SceneGrossesse(personne), delegate(string reponse, int evaluation) {
                 lock (verrouDialogue) { if (generationDiscussion == demande) { texteOllama = reponse; attenteOllama = false; reponseAEnregistrer = reponse != null; evaluationEnAttente = evaluation; jourEvaluation = jour; sourceEvaluation = source; } }
             });
         }
@@ -321,7 +322,7 @@ namespace VenusMod
                 string reponseIA; bool attend;
                 bool enregistrer;
                 lock (verrouDialogue) { reponseIA = texteOllama; attend = attenteOllama; enregistrer = reponseAEnregistrer; reponseAEnregistrer = false; }
-                if (enregistrer && reponseIA != null) personne.AjouterSouvenir(jour, "fille", reponseIA);
+                if (enregistrer && reponseIA != null) personne.AjouterSouvenirScene(jour, "fille", reponseIA, SceneGrossesse(personne));
                 int evaluation, jourClassement; object sourceClassement;
                 lock (verrouDialogue) { evaluation = evaluationEnAttente; jourClassement = jourEvaluation; sourceClassement = sourceEvaluation; evaluationEnAttente = 0; sourceEvaluation = null; }
                 if (evaluation != 0 && pontAffection != null && jourClassement == jour && object.ReferenceEquals(sourceClassement, choisi.Source))
@@ -360,7 +361,7 @@ namespace VenusMod
                         repliqueDiscussion = null;
                         // Capture du contexte avant l'ajout : le message n'apparaît qu'une fois dans la requête.
                         LancerDialogue(choisi, personne, jour, message);
-                        personne.AjouterSouvenir(jour, "joueur", message);
+                        personne.AjouterSouvenirScene(jour, "joueur", message, SceneGrossesse(personne));
                     }
                 }
                 finally { GUI.enabled = avantEnvoi; }
@@ -373,21 +374,21 @@ namespace VenusMod
                     if (GUI.Button(new Rect(105, 765, 300, 43), "Soutenir (bien-être du mod)", bouton))
                         if (etat.Soutenir(personne, jour))
                         {
-                            personne.AjouterSouvenir(jour, "joueur", "Je veux te soutenir.");
+                            personne.AjouterSouvenirScene(jour, "joueur", "Je veux te soutenir.", SceneGrossesse(personne));
                             repliqueDiscussion = DialogueGrossesse.ReactionSoutien(personne);
-                            personne.AjouterSouvenir(jour, "fille", repliqueDiscussion);
+                            personne.AjouterSouvenirScene(jour, "fille", repliqueDiscussion, SceneGrossesse(personne));
                         }
                 }
                 finally { GUI.enabled = precedent; }
                 if (!apresNaissance && GUI.Button(new Rect(420, 765, 340, 43), "Parlons d'une interruption.", bouton))
                 {
-                    personne.AjouterSouvenir(jour, "joueur", "Parlons d'une interruption.");
+                    personne.AjouterSouvenirScene(jour, "joueur", "Parlons d'une interruption.", SceneGrossesse(personne));
                     interruptionPersonnage = personne.Identifiant;
                     interruptionDebut = personne.DateDebutGrossesse; interruptionNumero = personne.NumeroGrossesse;
                     FermerDiscussion(); defilement.y = indice * 500;
                 }
                 if (GUI.Button(new Rect(775, 765, 300, 43), "On en reparlera.", bouton))
-                { personne.AjouterSouvenir(jour, "joueur", "On en reparlera."); FermerDiscussion(); }
+                { personne.AjouterSouvenirScene(jour, "joueur", "On en reparlera.", SceneGrossesse(personne)); FermerDiscussion(); }
             }
             finally { GUI.EndGroup(); }
         }

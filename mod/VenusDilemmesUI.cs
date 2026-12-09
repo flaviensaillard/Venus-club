@@ -64,11 +64,11 @@ namespace VenusMod
         }
         private void Lancer(EtatPartie e, IList<ProfilJeu> profils, ProfilJeu profil, PersonnageEtat fiche, int jour, DilemmeGrossesse d, string saisie)
         {
-            int demande; lock (verrou) { demande = ++generation; attend = true; enregistrer = false; evaluation = 0; }
+            int demande; lock (verrou) { demande = ++generation; reponse = null; attend = true; enregistrer = false; evaluation = 0; }
             object source = profil.Source;
             try
             {
-                ia.GenererAvecEvaluation(Scenario(d), profil, fiche, jour, saisie, (texte, eval) => {
+                ia.GenererAvecEvaluation(Scenario(d), profil, fiche, jour, saisie, "dilemme:" + d.Id, (texte, eval) => {
                     lock (verrou) if (generation == demande) { reponse = texte; attend = false; enregistrer = !String.IsNullOrWhiteSpace(texte); evaluation = eval; jourEvaluation = jour; sourceEvaluation = source; }
                 });
             }
@@ -102,7 +102,7 @@ namespace VenusMod
             ProfilJeu profil = Profil(profils, d.Personne); PersonnageEtat fiche = Fiche(e, d.Personne);
             if (profil == null || fiche == null) { Fermer(); return true; }
             string texteIA = null; bool attente; int eval; int j; object source;
-            lock (verrou) { texteIA = reponse; attente = attend; if (enregistrer) { fiche.AjouterSouvenir(jour, "fille", reponse); enregistrer = false; } eval = evaluation; evaluation = 0; j = jourEvaluation; source = sourceEvaluation; }
+            lock (verrou) { texteIA = reponse; attente = attend; if (enregistrer) { fiche.AjouterSouvenirScene(jour, "fille", reponse, "dilemme:" + d.Id); enregistrer = false; } eval = evaluation; evaluation = 0; j = jourEvaluation; source = sourceEvaluation; }
             if (eval != 0 && j == jour && object.ReferenceEquals(source, profil.Source) && affection != null)
             {
                 ResultatAffection resultat = affection.AppliquerDilemme(e, profils, profil, fiche, jour, d, eval);
@@ -117,7 +117,8 @@ namespace VenusMod
             GUI.Box(new Rect(75, 535, 1418, 310), GUIContent.none, panneau);
             GUI.Label(new Rect(105, 555, 900, 34), profil.Nom ?? profil.Dossier, titre);
             if (GUI.Button(new Rect(1300, 555, 155, 42), "Plus tard", bouton)) { Fermer(); return true; }
-            GUI.Label(new Rect(105, 605, 1330, 80), String.IsNullOrWhiteSpace(texteIA) ? (attente ? "Elle cherche ses mots…" : Scenario(d).Texte) : texteIA, texte);
+            GUI.Label(new Rect(105, 605, 1330, !attente && String.IsNullOrWhiteSpace(texteIA) ? 50 : 80), String.IsNullOrWhiteSpace(texteIA) ? (attente ? "Elle cherche ses mots…" : Scenario(d).Texte) : texteIA, texte);
+            if (!attente && String.IsNullOrWhiteSpace(texteIA)) GUI.Label(new Rect(105, 658, 1330, 28), "Réponse IA indisponible : texte de secours. Vérifiez Ollama ou réessayez.", texte);
             if (confirmerAide)
             {
                 GUI.Label(new Rect(105, 690, 1280, 65), ((d.Sujet == SujetDilemme.Diviser || d.Sujet == SujetDilemme.Complicite) ? "Proposer 200 $ ; elle peut refuser. Paiement si elle accepte ?" : (d.Sujet == SujetDilemme.Dette || d.Sujet == SujetDilemme.Registres) ? (d.Phase == PhaseDilemme.Initial ? "Prélever 200 $ sur son compte pour le club ?" : "Rembourser 200 $ à la fille depuis le club ?") : (d.Sujet == SujetDilemme.Silence ? "Verser pour demander son silence : " : "Verser une aide : ") + TransactionAide.Montant + " $ depuis l’argent du club ?"), texte);
@@ -152,7 +153,7 @@ namespace VenusMod
                 {
                     string saisi = message.Trim(); message = "";
                     Lancer(e, profils, profil, fiche, jour, d, saisi);
-                    fiche.AjouterSouvenir(jour, "joueur", saisi);
+                    fiche.AjouterSouvenirScene(jour, "joueur", saisi, "dilemme:" + d.Id);
                 }
             }
             finally { GUI.enabled = etatGUI; }
